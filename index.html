@@ -3,22 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Central Perk · 3D 等轴测体素老友记咖啡馆</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <!-- Three.js & OrbitControls & FlexSearch -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/flexsearch@0.7.31/dist/flexsearch.bundle.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20261105_clean_v3">
+  <title>Central Perk · 3D 等轴测体素老友记微缩岛</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/utilities.css?v=20261123_v4">
+  <link rel="stylesheet" href="styles.css?v=20261123_v4">
+  <!-- Local Offline-First Three.js r128 & OrbitControls -->
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
 </head>
 <body>
 
   <!-- ==================== 3D ISOMETRIC VOXEL VIEWPORT ==================== -->
   <div id="cafe-scene" class="cafe-scene studio">
     <canvas id="voxel-canvas"></canvas>
+
+    <!-- Social Media Aspect Ratio Framing Guides (9:16 / 3:4 / 16:9) -->
+    <div id="aspect-frame-overlay" class="aspect-frame-overlay hidden">
+      <div id="aspect-frame-box" class="aspect-frame-box">
+        <button id="aspect-frame-reset" class="aspect-frame-chip" title="点击退出画幅框恢复全屏自适应">
+          <span>📐</span>
+          <span id="aspect-frame-badge">9:16</span>
+          <span>×</span>
+        </button>
+      </div>
+    </div>
 
     <!-- Pixel CRT / Retro Scanline Overlay (Toggleable) -->
     <div id="pixel-overlay" class="pixel-overlay"></div>
@@ -429,11 +438,21 @@
         </div>
       </div>
 
-      <!-- Section 2: Recording Controls & Options -->
+      <!-- Section 2: Recording Controls, Aspect Ratio & Composited Subtitle Options -->
       <div class="tour-section tour-record-section">
         <div class="tour-section-header">
-          <span class="font-bold text-sm text-[#3d2314]">⏺️ 社交媒体记录设置 (Social Media Export)</span>
+          <span class="font-bold text-sm text-[#3d2314]">⏺️ 社交媒体记录与出片设置 (Social Media Export)</span>
+          <span class="text-xs text-[#8c6d58]">支持实时压制双语台词字幕与多平台画幅</span>
         </div>
+
+        <!-- Aspect Ratio Selector Bar -->
+        <div class="aspect-bar" id="aspect-bar">
+          <button type="button" class="aspect-pill active" data-aspect="auto">🖥️ 全屏自适应</button>
+          <button type="button" class="aspect-pill" data-aspect="9:16">📱 9:16 小红书/抖音竖屏</button>
+          <button type="button" class="aspect-pill" data-aspect="3:4">🖼️ 3:4 小红书图文</button>
+          <button type="button" class="aspect-pill" data-aspect="16:9">🎬 16:9 横屏大片</button>
+        </div>
+
         <div class="tour-options-row">
           <label class="tour-checkbox-label">
             <input type="checkbox" id="tour-auto-record" checked>
@@ -441,7 +460,19 @@
           </label>
           <label class="tour-checkbox-label">
             <input type="checkbox" id="tour-auto-clean" checked>
-            <span>录制时自动清屏 (隐藏HUD，获得纯净 3D 电影画面)</span>
+            <span>录制时自动清屏 (隐藏网页按钮，纯净 3D 画面)</span>
+          </label>
+          <label class="tour-checkbox-label">
+            <input type="checkbox" id="tour-burn-subs" checked>
+            <span>💬 视频内压制电影双语台词字幕与头顶表情 (出片自带剧情演出)</span>
+          </label>
+          <label class="tour-checkbox-label">
+            <input type="checkbox" id="tour-burn-watermark" checked>
+            <span>🏷️ 视频左上角添加 F·R·I·E·N·D·S 经典六点角标</span>
+          </label>
+          <label class="tour-checkbox-label">
+            <input type="checkbox" id="tour-laugh-track" checked>
+            <span>😂 开启 90 年代情景喜剧现场观众笑声氛围 (同步录进音轨)</span>
           </label>
         </div>
         <div class="tour-btn-row">
@@ -449,7 +480,7 @@
             <span>⏺️ 开始自由录屏 (手动录制)</span>
           </button>
           <button class="tour-action-sub-btn" id="modal-clean-snap-btn">
-            <span>📸 导出超清无遮挡 PNG 截图</span>
+            <span>📸 导出当前画幅超清 PNG 截图</span>
           </button>
           <button class="tour-action-sub-btn" id="modal-clean-screen-btn">
             <span>🔲 一键清屏沉浸模式 (快捷键 H)</span>
@@ -467,7 +498,7 @@
           <span class="text-2xl">🎉</span>
           <div>
             <h3 class="font-bold text-base text-[#3d2314]">录屏已完成并开始下载！</h3>
-            <p class="text-xs text-[#8c6d58]">超清 60FPS · 伴随原声爵士配乐与微缩环境音效</p>
+            <p class="text-xs text-[#8c6d58]">超清 60FPS · 已合成双语字幕、原声爵士配乐与情景喜剧音效</p>
           </div>
         </div>
         <button class="video-modal-close" id="video-modal-close">&times;</button>
@@ -490,6 +521,15 @@
   <div id="panel-overlay" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-40 hidden"></div>
   <div class="flash-msg"></div>
 
-  <script src="app.js?v=20261105_clean_v3"></script>
+  <!-- Modularized 3D Voxel Engine & Interactive Architecture -->
+  <script src="js/state-and-data.js?v=20261123_v4"></script>
+  <script src="js/textures-and-primitives.js?v=20261123_v4"></script>
+  <script src="js/scene-cafe.js?v=20261123_v4"></script>
+  <script src="js/scene-apartments.js?v=20261123_v4"></script>
+  <script src="js/characters.js?v=20261123_v4"></script>
+  <script src="js/audio.js?v=20261123_v4"></script>
+  <script src="js/scenarios-and-dialogue.js?v=20261123_v4"></script>
+  <script src="js/cinematic.js?v=20261123_v4"></script>
+  <script src="js/main.js?v=20261123_v4"></script>
 </body>
 </html>

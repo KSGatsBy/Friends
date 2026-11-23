@@ -1768,3 +1768,93 @@ body.clean-screen-mode .flash-msg {
   gap: 10px;
 }
 
+/* ==================== SOCIAL MEDIA ASPECT RATIO FRAMING & COMPOSITOR UI ==================== */
+.aspect-frame-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.aspect-frame-overlay.hidden {
+  display: none !important;
+}
+
+.aspect-frame-box {
+  position: relative;
+  border: 1.5px dashed rgba(245, 194, 66, 0.72);
+  border-radius: 6px;
+  box-shadow: 0 0 0 9999px rgba(16, 10, 7, 0.56);
+  transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.clean-screen-mode .aspect-frame-box {
+  border-color: rgba(245, 194, 66, 0.26);
+}
+
+body.clean-screen-mode .aspect-frame-chip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.aspect-frame-chip {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(26, 16, 11, 0.85);
+  color: #ffd875;
+  border: 1px solid rgba(245, 194, 66, 0.55);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: transform 0.15s ease, background 0.15s ease, opacity 0.3s ease;
+}
+
+.aspect-frame-chip:hover {
+  transform: scale(1.05);
+  background: rgba(58, 34, 22, 0.95);
+}
+
+.aspect-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.aspect-pill {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4a2e1d;
+  background: #f5ede0;
+  border: 1.5px solid #d5bfa2;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.aspect-pill:hover {
+  background: #ebd9c0;
+  border-color: #b58c5e;
+}
+
+.aspect-pill.active {
+  background: #261710;
+  color: #ffd875;
+  border-color: #f5c242;
+  box-shadow: 2px 2px 0 rgba(38, 23, 16, 0.28);
+}
+
+

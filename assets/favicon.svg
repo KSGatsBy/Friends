@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <!-- Monica's Iconic Purple Door #20 + Golden Peephole Frame (Pixel Art) -->
+  <rect width="64" height="64" rx="12" fill="#2a1b3d"/>
+  <!-- Door Outer Trim -->
+  <rect x="6" y="4" width="52" height="56" fill="#6d4c9e"/>
+  <rect x="10" y="8" width="44" height="48" fill="#8b68c7"/>
+  <!-- Recessed Door Panels -->
+  <rect x="14" y="12" width="36" height="24" fill="#7c5ab8"/>
+  <rect x="14" y="40" width="16" height="12" fill="#7c5ab8"/>
+  <rect x="34" y="40" width="16" height="12" fill="#7c5ab8"/>
+  <!-- Iconic Yellow Ornate Peephole Frame -->
+  <rect x="20" y="13" width="24" height="22" fill="#d99b1e"/>
+  <rect x="22" y="15" width="20" height="18" fill="#ffd447"/>
+  <rect x="25" y="18" width="14" height="12" fill="#8b68c7"/>
+  <!-- Corner Flourishes on Yellow Frame -->
+  <rect x="19" y="12" width="4" height="4" fill="#ffe885"/>
+  <rect x="41" y="12" width="4" height="4" fill="#ffe885"/>
+  <rect x="19" y="32" width="4" height="4" fill="#ffe885"/>
+  <rect x="41" y="32" width="4" height="4" fill="#ffe885"/>
+  <!-- Brass Peephole in Center -->
+  <rect x="30" y="22" width="4" height="4" fill="#f5c242"/>
+  <rect x="31" y="23" width="2" height="2" fill="#1e142b"/>
+  <!-- Brass Doorknob -->
+  <rect x="45" y="35" width="5" height="5" fill="#f5c242"/>
+  <rect x="46" y="36" width="2" height="2" fill="#fff3b0"/>
+</svg>
