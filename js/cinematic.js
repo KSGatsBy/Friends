@@ -21,21 +21,119 @@ function getActiveZoneSeal(longForm = false) {
   return longForm ? "CENTRAL PERK · GREENWICH VILLAGE" : "CENTRAL PERK";
 }
 
-function takePolaroidSnapshot() {
-  SoundEngine.playSFX('shutter');
+function triggerShutterFlash() {
   const flashEl = document.getElementById('shutter-flash');
-  if (flashEl) {
-    flashEl.classList.remove('hidden');
-    requestAnimationFrame(() => flashEl.classList.add('active'));
-    setTimeout(() => {
-      flashEl.classList.remove('active');
-      setTimeout(() => flashEl.classList.add('hidden'), 250);
-    }, 280);
+  if (!flashEl) return;
+  flashEl.classList.remove('hidden');
+  flashEl.classList.add('flash-anim');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      flashEl.classList.remove('flash-anim');
+      setTimeout(() => flashEl.classList.add('hidden'), 280);
+    });
+  });
+}
+
+// Paint the active CSS atmosphere sky/studio backdrop onto any 2D export canvas (eliminates alpha ghosting & black voids)
+function drawAtmosphereBackground(ctx, w, h) {
+  ctx.save();
+  const mode = (typeof timeOfDay === 'number') ? timeOfDay : 0;
+  const maxR = Math.hypot(w, h) * 0.62;
+
+  if (mode === 1) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#cce8fa');
+    sky.addColorStop(0.28, '#e8f4fc');
+    sky.addColorStop(0.66, '#fff6e0');
+    sky.addColorStop(1, '#f5dfb8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    const sun = ctx.createRadialGradient(w * 0.5, h * 0.38, 0, w * 0.5, h * 0.38, maxR);
+    sun.addColorStop(0, 'rgba(255, 250, 232, 0.92)');
+    sun.addColorStop(0.45, 'rgba(255, 236, 194, 0.45)');
+    sun.addColorStop(1, 'rgba(255, 236, 194, 0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
+  } else if (mode === 2) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#4b3d70');
+    sky.addColorStop(0.26, '#8e567e');
+    sky.addColorStop(0.56, '#d9786c');
+    sky.addColorStop(0.82, '#f7b279');
+    sky.addColorStop(1, '#fce0a2');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    const glow = ctx.createRadialGradient(w * 0.52, h * 0.42, 0, w * 0.52, h * 0.42, maxR);
+    glow.addColorStop(0, 'rgba(255, 196, 132, 0.78)');
+    glow.addColorStop(0.48, 'rgba(248, 134, 118, 0.36)');
+    glow.addColorStop(1, 'rgba(248, 134, 118, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+  } else if (mode === 3) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#162040');
+    sky.addColorStop(0.38, '#21315c');
+    sky.addColorStop(0.72, '#304578');
+    sky.addColorStop(1, '#44537d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    const glow = ctx.createRadialGradient(w * 0.5, h * 0.48, 0, w * 0.5, h * 0.48, maxR);
+    glow.addColorStop(0, 'rgba(255, 185, 105, 0.22)');
+    glow.addColorStop(0.5, 'rgba(56, 78, 136, 0.30)');
+    glow.addColorStop(1, 'rgba(22, 32, 64, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+
+    const stars = [[0.18, 0.16, 1.6], [0.78, 0.12, 2.0], [0.36, 0.24, 1.5], [0.64, 0.22, 1.9], [0.86, 0.28, 1.5], [0.12, 0.32, 1.5]];
+    ctx.fillStyle = 'rgba(255, 246, 210, 0.85)';
+    stars.forEach(([sx, sy, sr]) => {
+      ctx.beginPath();
+      ctx.arc(w * sx, h * sy, sr * (Math.min(w, h) / 720), 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else {
+    const studio = ctx.createRadialGradient(w * 0.5, h * 0.46, 0, w * 0.5, h * 0.46, maxR * 1.1);
+    studio.addColorStop(0, '#ffffff');
+    studio.addColorStop(0.65, '#f4f1ea');
+    studio.addColorStop(1, '#e7e1d5');
+    ctx.fillStyle = studio;
+    ctx.fillRect(0, 0, w, h);
   }
 
-  // Force synchronous frame render before reading pixels (allows preserveDrawingBuffer: false!)
+  // Subtle edge vignette matching viewport feel
+  const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.56);
+  vig.addColorStop(0, 'rgba(20, 12, 8, 0)');
+  vig.addColorStop(1, mode === 3 ? 'rgba(6, 8, 20, 0.52)' : (mode === 0 ? 'rgba(24, 16, 10, 0.18)' : 'rgba(28, 14, 8, 0.34)'));
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+
+function captureCompositedSceneCanvas(cropToAspect = false) {
   renderer.render(scene, camera);
-  const dataUrl = renderer.domElement.toDataURL('image/png');
+  const glCanvas = renderer.domElement;
+  const crop = cropToAspect
+    ? AspectFrameEngine.getCropRect(glCanvas.width, glCanvas.height)
+    : { sx: 0, sy: 0, sw: glCanvas.width, sh: glCanvas.height, outW: glCanvas.width, outH: glCanvas.height };
+  const out = document.createElement('canvas');
+  out.width = crop.outW;
+  out.height = crop.outH;
+  const oCtx = out.getContext('2d');
+  drawAtmosphereBackground(oCtx, out.width, out.height);
+  oCtx.drawImage(glCanvas, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, out.width, out.height);
+  return out;
+}
+
+function takePolaroidSnapshot() {
+  SoundEngine.playSFX('shutter');
+  triggerShutterFlash();
+
+  // Composite active sky/studio backdrop + 3D WebGL scene
+  const snapCanvas = captureCompositedSceneCanvas(false);
+  const dataUrl = snapCanvas.toDataURL('image/png');
   currentPolaroidDataUrl = dataUrl;
 
   const quote = currentSceneQuote || (allLines && allLines.length > 0
@@ -627,7 +725,8 @@ const RecorderEngine = (() => {
     const cw = compCanvas.width;
     const ch = compCanvas.height;
 
-    // 1. Draw crisp cropped 3D WebGL frame
+    // 1. Paint atmosphere sky/studio backdrop, then composite cropped 3D WebGL frame (zero alpha ghosting!)
+    drawAtmosphereBackground(compCtx, cw, ch);
     compCtx.drawImage(glCanvas, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, cw, ch);
 
     const scale = Math.min(cw, ch) / 1080;
@@ -850,6 +949,7 @@ const RecorderEngine = (() => {
         clearInterval(recordTimer);
         const recBar = document.getElementById('rec-bar');
         if (recBar) recBar.classList.add('hidden');
+        document.getElementById('tour-btn')?.classList.remove('recording-active');
         isRecording = false;
 
         if (recordedChunks.length === 0) {
@@ -888,6 +988,7 @@ const RecorderEngine = (() => {
 
       const recBar = document.getElementById('rec-bar');
       if (recBar) recBar.classList.remove('hidden');
+      document.getElementById('tour-btn')?.classList.add('recording-active');
       const timerEl = document.getElementById('rec-timer');
       if (timerEl) timerEl.textContent = '00:00';
       const audioTagEl = document.getElementById('rec-audio-tag');
@@ -936,6 +1037,7 @@ const RecorderEngine = (() => {
     clearInterval(recordTimer);
     const recBar = document.getElementById('rec-bar');
     if (recBar) recBar.classList.add('hidden');
+    document.getElementById('tour-btn')?.classList.remove('recording-active');
     isRecording = false;
     recordedChunks = [];
     flash('✕ 已取消本次录制');
@@ -943,31 +1045,10 @@ const RecorderEngine = (() => {
 
   function takeCleanSnapshot() {
     SoundEngine.playSFX('shutter');
-    const flashEl = document.getElementById('shutter-flash');
-    if (flashEl) {
-      flashEl.classList.remove('hidden');
-      requestAnimationFrame(() => flashEl.classList.add('active'));
-      setTimeout(() => {
-        flashEl.classList.remove('active');
-        setTimeout(() => flashEl.classList.add('hidden'), 250);
-      }, 280);
-    }
+    triggerShutterFlash();
 
-    renderer.render(scene, camera);
-    const glCanvas = renderer.domElement;
-    const crop = AspectFrameEngine.getCropRect(glCanvas.width, glCanvas.height);
-
-    let dataUrl;
-    if (currentAspectMode === 'auto') {
-      dataUrl = glCanvas.toDataURL('image/png');
-    } else {
-      const snapCanvas = document.createElement('canvas');
-      snapCanvas.width = crop.outW;
-      snapCanvas.height = crop.outH;
-      const sCtx = snapCanvas.getContext('2d');
-      sCtx.drawImage(glCanvas, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.outW, crop.outH);
-      dataUrl = snapCanvas.toDataURL('image/png');
-    }
+    const snapCanvas = captureCompositedSceneCanvas(currentAspectMode !== 'auto');
+    const dataUrl = snapCanvas.toDataURL('image/png');
 
     const now = new Date();
     const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;

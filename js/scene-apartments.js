@@ -400,19 +400,47 @@ function buildJoeyApartmentDiorama(joeyGroup) {
   sofaGroup.add(hugsy);
   joeyGroup.add(sofaGroup);
 
-  // Low Coffee Table in front of Yellow Sofa
+  // 3B2) Lavender 4-Tier Slanted Magazine Rack & Chrome Dome Floor Lamp in Back-Left Corner (exact joey_apt_top.jpg detail!)
+  const magRack = new THREE.Group();
+  magRack.position.set(-13.85, 0.24, -8.35);
+  magRack.rotation.y = 0.35;
+  const rackPurpleMat = mat(0x8874b5, { variance: 8 });
+  voxBox(1.15, 2.85, 0.72, rackPurpleMat, 0, 1.42, 0, magRack);
+  [0.55, 1.25, 1.95, 2.55].forEach((ry, ri) => {
+    voxBox(1.05, 0.10, 0.76, rackPurpleMat, 0, ry, 0.04, magRack);
+    const magCover = voxBox(0.78, 0.52, 0.08, [0x2b62a8, 0xd93829, 0xe8b427, 0x3b8c6e][ri], 0, ry + 0.28, 0.22, magRack);
+    magCover.rotation.x = -0.24;
+  });
+  joeyGroup.add(magRack);
+
+  const chromeFloorLamp = new THREE.Group();
+  chromeFloorLamp.position.set(-12.55, 0.24, -9.35);
+  const chromeLampMat = mat(0xd8dde2, { metalness: 0.85, roughness: 0.18, grain: false });
+  voxCyl(0.45, 0.50, 0.12, 12, chromeLampMat, 0, 0.06, 0, chromeFloorLamp);
+  voxCyl(0.05, 0.05, 4.15, 8, chromeLampMat, 0, 2.12, 0, chromeFloorLamp);
+  const domeShade = voxSphere(0.42, 12, chromeLampMat, 0.25, 4.15, 0.22, chromeFloorLamp);
+  domeShade.scale.set(1, 0.78, 1);
+  joeyGroup.add(chromeFloorLamp);
+
+  // Low Glass Coffee Table in front of Yellow Sofa (with Board Game Box, Overflowing Chips Bowl & Juice from joey_apt_front.jpg!)
   const coffeeTable = new THREE.Group();
   coffeeTable.position.set(-8.2, 0.24, -4.2);
   voxBox(4.4, 0.18, 2.0, 0xd2b48c, 0, 0.8, 0, coffeeTable);
-  voxBox(4.0, 0.06, 1.7, 0x82b4dc, 0, 0.9, 0, coffeeTable); // Glass top
+  voxBox(4.0, 0.06, 1.7, 0x82b4dc, 0, 0.9, 0, coffeeTable);
   [-1.9, 1.9].forEach(tx => {
     [-0.8, 0.8].forEach(tz => {
       voxCyl(0.08, 0.08, 0.8, 6, 0x8b5a2b, tx, 0.4, tz, coffeeTable);
     });
   });
-  // Snack bowl & magazines on table
-  voxCyl(0.35, 0.25, 0.22, 8, 0xf2c12e, -0.8, 0.95, 0, coffeeTable); // Chips bowl
-  voxBox(0.75, 0.06, 0.55, 0x3868b8, 0.8, 0.92, 0.1, coffeeTable);
+  // Overflowing Bowl of Golden Chips
+  voxCyl(0.42, 0.28, 0.24, 10, 0xfaf6ee, -1.05, 0.96, 0.05, coffeeTable);
+  voxSphere(0.34, 8, 0xf5bd2e, -1.05, 1.10, 0.05, coffeeTable).scale.set(1.1, 0.55, 1.1);
+  // Square Board Game Box (Monopoly/Trivia board in center of table!)
+  voxBox(1.15, 0.14, 1.05, 0xf4efe4, 0.22, 0.96, 0.0, coffeeTable);
+  voxBox(0.92, 0.04, 0.82, 0x3b6e8c, 0.22, 1.04, 0.0, coffeeTable);
+  voxBox(0.68, 0.05, 0.58, 0xe8d5b5, 0.22, 1.05, 0.0, coffeeTable);
+  // Tall Glass of Orange Juice on right
+  voxCyl(0.13, 0.11, 0.34, 8, 0xf59b23, 1.35, 1.08, 0.18, coffeeTable);
   joeyGroup.add(coffeeTable);
 
   // Triangular Corner Side Table + Desk Lamp
@@ -742,37 +770,78 @@ function buildJoeyApartmentDiorama(joeyGroup) {
   voxBox(0.18, 7.8, 0.20, whiteTrimMat, -0.47, 3.9, 8.8, entry19Group);
   voxBox(0.18, 0.24, 4.0, whiteTrimMat, -0.47, 7.8, 6.9, entry19Group);
 
-  // THE ICONIC BLUE MAGNA DOODLE SKETCH BOARD!
-  const magnaBoard = voxBox(0.08, 1.5, 1.5, magnaMat, -0.60, 4.4, 6.9, entry19Group);
-  tagInteractive(magnaBoard, {
+  // THE ICONIC 3D ROYAL-BLUE BEZEL MAGNA DOODLE SKETCH BOARD!
+  const magnaGroup = new THREE.Group();
+  magnaGroup.position.set(-0.58, 4.45, 6.9);
+  const royalBlueMat = mat(0x1b5ac2, { roughness: 0.4 });
+  voxBox(0.08, 1.56, 1.56, magnaMat, 0, 0, 0, magnaGroup);
+  // 3D Raised Royal-Blue Plastic Frame & Eraser Slider Bar
+  voxBox(0.13, 0.16, 1.62, royalBlueMat, -0.02, 0.74, 0, magnaGroup);
+  voxBox(0.13, 0.22, 1.62, royalBlueMat, -0.02, -0.72, 0, magnaGroup);
+  voxBox(0.13, 1.62, 0.16, royalBlueMat, -0.02, 0, -0.74, magnaGroup);
+  voxBox(0.13, 1.62, 0.16, royalBlueMat, -0.02, 0, 0.74, magnaGroup);
+  voxBox(0.16, 0.12, 0.18, 0xe03131, -0.05, -0.72, 0.18, magnaGroup); // Red magnetic eraser knob
+  entry19Group.add(magnaGroup);
+  tagInteractive(magnaGroup, {
     type: 'door',
     message: '🎨 门后经典的蓝色磁力涂鸦板 (Magna Doodle)！每一集都有不同的涂鸦与留言！'
   });
+
+  // White-Framed Sticky-Note Bulletin Board & Framed Wall Prints on East Wall (exact joey_apt_top.jpg detail!)
+  const memoBoard = new THREE.Group();
+  memoBoard.position.set(-0.44, 4.35, 3.35);
+  voxBox(0.10, 2.05, 2.35, whiteTrimMat, 0, 0, 0, memoBoard);
+  voxBox(0.08, 1.75, 2.05, 0xc89f6d, -0.03, 0, 0, memoBoard); // Corkboard interior
+  [[-0.55, 0.42, 0xf7d84a], [0.15, 0.48, 0xfaf8f5], [0.62, 0.25, 0x5ba4e5], [-0.35, -0.32, 0xff9e7d], [0.35, -0.38, 0xf7d84a]].forEach(([nz, ny, nc]) => {
+    voxBox(0.06, 0.42, 0.42, nc, -0.06, ny, nz, memoBoard);
+  });
+  entry19Group.add(memoBoard);
+
+  // Two White-Framed B&W Art Prints on East Wall near Fridge + Front-Right Warm Wall Sconce
+  [-6.2, -3.6].forEach(fz => {
+    voxBox(0.10, 1.65, 1.45, whiteTrimMat, -0.44, 5.85, fz, entry19Group);
+    voxBox(0.08, 1.15, 0.98, 0x2b2d30, -0.47, 5.85, fz, entry19Group);
+  });
+  voxBox(0.22, 0.48, 0.22, brassMat, -0.48, 5.6, 9.2, entry19Group);
+  const entry19Sconce = voxCyl(0.24, 0.15, 0.42, 8, mat(0xfff0c2, { emissive: 0xffaa33, emissiveIntensity: 1.5, grain: false }), -0.62, 5.85, 9.2, entry19Group);
+  lampBulbs.push(entry19Sconce.material);
 
   // Brass doorknob & deadbolt chain
   voxBox(0.22, 0.58, 0.20, 0x1e1a18, -0.60, 3.4, 8.25, entry19Group);
   voxBox(0.26, 0.24, 0.24, brassMat, -0.66, 3.3, 8.25, entry19Group);
 
-  // PAT THE DOG (The Giant White Ceramic Greyhound Statue standing proudly by the door!)
+  // PAT THE DOG (Sculpted White Porcelain Italian Greyhound Statue poised gracefully facing the living room!)
   const patDog = new THREE.Group();
-  patDog.position.set(-2.2, 0, 3.2);
-  // White pedestal base
-  voxBox(1.5, 0.35, 2.6, 0xfaf9f5, 0, 0.18, 0, patDog);
-  // Sleek white sculpted ceramic body of Pat the Dog
-  const whiteCeramic = mat(0xffffff, { roughness: 0.15, metalness: 0.05 }); // Glossy porcelain
-  voxBox(0.75, 1.5, 1.8, whiteCeramic, 0, 1.3, 0, patDog); // Torso
-  // 4 Slender white ceramic legs
-  voxBox(0.22, 1.4, 0.22, whiteCeramic, -0.25, 0.7, -0.65, patDog);
-  voxBox(0.22, 1.4, 0.22, whiteCeramic, 0.25, 0.7, -0.65, patDog);
-  voxBox(0.22, 1.4, 0.22, whiteCeramic, -0.25, 0.7, 0.65, patDog);
-  voxBox(0.22, 1.4, 0.22, whiteCeramic, 0.25, 0.7, 0.65, patDog);
-  // Slender elegant neck & greyhound head
-  const neck = voxBox(0.45, 1.2, 0.55, whiteCeramic, 0, 2.3, 0.65, patDog);
-  neck.rotation.x = -0.35;
-  voxBox(0.5, 0.55, 0.95, whiteCeramic, 0, 2.9, 0.95, patDog); // Head & muzzle
-  voxBox(0.12, 0.35, 0.18, whiteCeramic, -0.22, 3.3, 0.75, patDog); // Pointed ears
-  voxBox(0.12, 0.35, 0.18, whiteCeramic, 0.22, 3.3, 0.75, patDog);
-  voxBox(0.12, 0.12, 0.12, 0x1a1a1a, 0, 2.85, 1.45, patDog); // Black nose
+  patDog.position.set(-2.15, 0, 3.25);
+  patDog.rotation.y = -Math.PI / 2 - 0.18; // Faces into Joey's living room just like joey_apt_top.jpg!
+  // Molded white porcelain plinth
+  voxBox(1.55, 0.28, 2.55, 0xf7f5ef, 0, 0.14, 0, patDog);
+  voxBox(1.38, 0.12, 2.38, 0xffffff, 0, 0.32, 0, patDog);
+  const whiteCeramic = mat(0xffffff, { roughness: 0.14, metalness: 0.06, grain: false });
+  // Seated haunches & slender sloping greyhound torso/deep chest
+  voxSphere(0.46, 12, whiteCeramic, 0, 0.78, -0.58, patDog).scale.set(0.92, 1.15, 1.18);
+  const greyhoundBody = voxCyl(0.34, 0.44, 1.45, 12, whiteCeramic, 0, 1.38, -0.08, patDog);
+  greyhoundBody.rotation.x = 0.72;
+  voxSphere(0.42, 12, whiteCeramic, 0, 1.72, 0.42, patDog).scale.set(0.88, 1.08, 1.05); // Deep greyhound chest
+  // Two tall slender front legs + tucked hind paws
+  [-0.22, 0.22].forEach(lx => {
+    voxCyl(0.09, 0.07, 1.42, 8, whiteCeramic, lx, 1.02, 0.52, patDog);
+    voxBox(0.16, 0.12, 0.26, whiteCeramic, lx, 0.40, 0.60, patDog);
+    voxBox(0.20, 0.14, 0.36, whiteCeramic, lx * 1.35, 0.42, -0.42, patDog);
+  });
+  // Graceful arched swan neck & long tapered greyhound head/snout
+  const neck = voxCyl(0.18, 0.26, 1.05, 10, whiteCeramic, 0, 2.32, 0.58, patDog);
+  neck.rotation.x = -0.22;
+  voxSphere(0.24, 10, whiteCeramic, 0, 2.86, 0.68, patDog).scale.set(0.85, 0.90, 1.15);
+  const snout = voxCyl(0.08, 0.17, 0.62, 10, whiteCeramic, 0, 2.80, 1.08, patDog);
+  snout.rotation.x = Math.PI / 2 + 0.18;
+  voxSphere(0.055, 8, 0x1a1a1a, 0, 2.75, 1.38, patDog); // Glossy black nose tip
+  // Swept-back rose ears & gold collar ring
+  [-0.17, 0.17].forEach(ex => {
+    const ear = voxBox(0.08, 0.14, 0.30, whiteCeramic, ex, 2.98, 0.50, patDog);
+    ear.rotation.x = -0.35;
+  });
+  voxCyl(0.22, 0.23, 0.08, 10, brassMat, 0, 2.02, 0.53, patDog).rotation.x = -0.22;
   // Warm spotlight shining down on Pat the Dog!
   const patSpot = new THREE.PointLight(0xffeedd, 0.8, 6.5);
   patSpot.position.set(0, 4.2, 0.8);
@@ -865,17 +934,35 @@ function buildMonicaApartmentDiorama() {
   voxBox(0.75, 9.2, 6.8, purpleWallMat, 0, 4.6, 0, entryGroup);
   voxBox(0.95, 0.48, 7.0, whiteTrimMat, 0, 9.35, 0, entryGroup);
 
-  // Iconic Purple Front Door with peephole yellow frame!
+  // Iconic Purple Front Door with Molded Panels & Ornate Baroque Yellow Peephole Frame!
   voxBox(0.28, 7.6, 3.6, purpleDoorMat, 0.42, 3.8, 0.5, entryGroup);
-  voxBox(0.16, 1.4, 2.6, 0xd8d0e8, 0.56, 6.4, 0.5, entryGroup); // Transom window
+  // Molded purple door trim panels (upper & lower recessed frames from monica_apt_top.jpg!)
+  const deepPurplePanel = mat(0x7c5ca8, { variance: 8 });
+  voxBox(0.08, 2.35, 2.55, deepPurplePanel, 0.57, 4.55, 0.5, entryGroup);
+  voxBox(0.08, 2.15, 2.55, deepPurplePanel, 0.57, 1.65, 0.5, entryGroup);
+  voxBox(0.16, 1.4, 2.6, 0xd8d0e8, 0.56, 6.4, 0.5, entryGroup); // Frosted transom window
   voxBox(0.32, 7.8, 0.20, whiteTrimMat, 0.44, 3.9, -1.4, entryGroup);
   voxBox(0.32, 7.8, 0.20, whiteTrimMat, 0.44, 3.9, 2.4, entryGroup);
   voxBox(0.32, 0.24, 4.0, whiteTrimMat, 0.44, 7.8, 0.5, entryGroup);
 
-  // Legendary Gold/Yellow Sculpted Peephole Frame!
-  voxBox(0.18, 0.92, 0.78, brassMat, 0.58, 4.55, 0.5, entryGroup);
-  voxBox(0.20, 0.52, 0.42, purpleDoorMat, 0.60, 4.55, 0.5, entryGroup);
-  voxCyl(0.06, 0.06, 0.22, 8, 0x1e1814, 0.62, 4.55, 0.5, entryGroup).rotation.z = Math.PI / 2;
+  // Legendary Sculpted 3D Baroque Gold/Yellow Peephole Frame (true hollow frame with ornate corner flourishes!)
+  const peepFrameMat = mat(0xf5bd2e, { roughness: 0.35, metalness: 0.35 });
+  const pfGroup = new THREE.Group();
+  pfGroup.position.set(0.63, 4.62, 0.5);
+  voxBox(0.12, 1.02, 0.16, peepFrameMat, 0, 0, -0.36, pfGroup); // Left baroque bar
+  voxBox(0.12, 1.02, 0.16, peepFrameMat, 0, 0, 0.36, pfGroup);  // Right baroque bar
+  voxBox(0.12, 0.16, 0.86, peepFrameMat, 0, 0.46, 0, pfGroup);  // Top bar
+  voxBox(0.12, 0.16, 0.86, peepFrameMat, 0, -0.46, 0, pfGroup); // Bottom bar
+  // 4 Sculpted Corner Rosettes + Top/Bottom Crest Flourishes
+  [[-0.48, -0.40], [-0.48, 0.40], [0.48, -0.40], [0.48, 0.40]].forEach(([cy, cz]) => {
+    voxSphere(0.11, 8, peepFrameMat, 0.02, cy, cz, pfGroup);
+  });
+  voxSphere(0.10, 8, peepFrameMat, 0.03, 0.56, 0, pfGroup);
+  voxSphere(0.09, 8, peepFrameMat, 0.03, -0.56, 0, pfGroup);
+  // Brass Peephole Lens in the center
+  voxCyl(0.08, 0.08, 0.16, 10, brassMat, 0.0, 0, 0, pfGroup).rotation.z = Math.PI / 2;
+  voxCyl(0.045, 0.045, 0.18, 8, 0x18120e, 0.01, 0, 0, pfGroup).rotation.z = Math.PI / 2;
+  entryGroup.add(pfGroup);
 
   // Brass doorknob & lock
   voxBox(0.22, 0.58, 0.20, 0x1e1a18, 0.58, 3.4, 1.85, entryGroup);
@@ -1017,7 +1104,22 @@ function buildMonicaApartmentDiorama() {
   voxBox(1.2, 2.55, 0.16, 0xd6cf6b, -0.65, 0, 0.54, yellowCab);
   voxBox(1.2, 2.55, 0.16, 0xd6cf6b, 0.65, 0, 0.54, yellowCab);
   voxBox(0.14, 2.7, 0.22, butterYellowMat, 0, 0, 0.56, yellowCab);
+  // Glass cabinet door panes & interior stacked dishes (matches monica_apt_top.jpg!)
+  voxBox(0.92, 2.15, 0.08, 0xc8c26e, -0.65, 0, 0.60, yellowCab);
+  voxBox(0.92, 2.15, 0.08, 0xc8c26e, 0.65, 0, 0.60, yellowCab);
+  voxCyl(0.05, 0.05, 0.14, 6, 0xfaf8f5, -0.18, -0.2, 0.68, yellowCab).rotation.x = Math.PI / 2;
+  voxCyl(0.05, 0.05, 0.14, 6, 0xfaf8f5, 0.18, -0.2, 0.68, yellowCab).rotation.x = Math.PI / 2;
   backKitchen.add(yellowCab);
+
+  // Two Decorative Vintage Ceramic Wall Plates & Glass Wall Sconce beside Yellow Cabinet (exact monica_apt_top.jpg detail!)
+  [[6.75, 0x5c8ab8], [5.45, 0x6b8e55]].forEach(([py, rimCol]) => {
+    const plate = voxCyl(0.42, 0.42, 0.08, 14, 0xfaf7f0, -3.05, py, 0.42, backKitchen);
+    plate.rotation.x = Math.PI / 2;
+    const innerPlate = voxCyl(0.28, 0.28, 0.09, 12, rimCol, -3.05, py, 0.43, backKitchen);
+    innerPlate.rotation.x = Math.PI / 2;
+  });
+  const kitGlassShade = voxSphere(0.32, 10, mat(0xfff4cc, { emissive: 0xffb84d, emissiveIntensity: 1.55, grain: false }), -3.25, 7.85, 0.58, backKitchen);
+  lampBulbs.push(kitGlassShade.material);
   addAptWarmLight(-8.8, 7.2, -9.2, 0.68, 11.0);
 
   // Wooden Stand with Microwave Oven + Roast Chicken (at x = -8.8 in world)

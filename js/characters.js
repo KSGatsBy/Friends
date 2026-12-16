@@ -1,6 +1,14 @@
-// ==================== BUILD ARTICULATED VOXEL CHARACTERS (ROUNDED PILLOW-BOX MII HEADS & HAIRSTYLES!) ====================
+// ==================== BUILD ARTICULATED VOXEL CHARACTERS (SLENDER SCULPTED OVAL HEADS, 3D NOSE/EARS & 90s OUTFITS!) ====================
 function createMiiHeadMesh(key, skinMat, faceMat) {
-  const geo = new THREE.BoxGeometry(0.88, 0.86, 0.80, 14, 14, 10);
+  const isFemale = ['rachel', 'monica', 'phoebe'].includes(key);
+  const headW = isFemale ? 0.67 : 0.71;
+  const headH = isFemale ? 0.82 : 0.84;
+  const headD = isFemale ? 0.68 : 0.71;
+  const hw = headW * 0.5;
+  const hh = headH * 0.5;
+  const hd = headD * 0.5;
+
+  const geo = new THREE.BoxGeometry(headW, headH, headD, 16, 16, 12);
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
 
@@ -9,49 +17,52 @@ function createMiiHeadMesh(key, skinMat, faceMat) {
     const oy = pos.getY(i);
     const oz = pos.getZ(i);
 
-    const nx = ox / 0.44; // [-1, 1]
-    const ny = oy / 0.43; // [-1, 1]
-    const nz = oz / 0.40; // [-1, 1]
+    const nx = ox / hw; // [-1, 1]
+    const ny = oy / hh; // [-1, 1]
+    const nz = oz / hd; // [-1, 1]
 
-    // 1. Softly round the horizontal 90° edges (blend 50% box + 50% cylinder so cheeks are soft, not sharp!)
+    // 1. Smooth 82% ellipsoidal cheek wrap + 18% gentle front plane (zero puffy box corners!)
     const sXZ = Math.max(Math.abs(nx), Math.abs(nz));
     const lenXZ = Math.hypot(nx, nz) || 1;
     const cylX = (nx / lenXZ) * sXZ;
     const cylZ = (nz / lenXZ) * sXZ;
-    let rx = nx * 0.50 + cylX * 0.50;
-    let rz = nz * 0.50 + cylZ * 0.50;
+    const rx = nx * 0.18 + cylX * 0.82;
+    const rz = nz * 0.22 + cylZ * 0.78;
 
-    // 2. Gentle, balanced jawline chamfer (compromise between square box and oval: broad rounded chin, NEVER pointy!)
-    let jawScale = 1.0;
+    // 2. Natural slender V-oval cheek & jawline taper (eliminates bloated square jowls!)
+    let widthScale = 1.0;
+    let depthScale = 1.0;
     let yLift = 0;
 
-    if (ny > 0.35) {
-      // Softly rounded forehead / crown corners
-      const t = (ny - 0.35) / 0.65; // 0 -> 1 at top
-      jawScale = 1.0 - 0.12 * t * t;
-      yLift = -0.035 * t * t * (rx * rx + rz * rz * 0.5);
-    } else if (ny < -0.15) {
-      // Gentle lower-cheek & chin rounding: keeps 76%~80% full width at the bottom, lifting only the outer corners!
-      const t = (-0.15 - ny) / 0.85; // 0 -> 1 at bottom
-      const taperAmt = (key === 'rachel') ? 0.22 : 0.18;
-      jawScale = 1.0 - taperAmt * Math.pow(t, 1.5);
-      // Lift the outer bottom jaw corners slightly so the 90° square corners become a soft rounded U-curve!
-      const cornerDist = Math.abs(rx);
-      if (cornerDist > 0.45) {
-        const ct = (cornerDist - 0.45) / 0.55;
-        yLift = 0.085 * Math.pow(t, 1.3) * Math.pow(ct, 1.6);
+    if (ny > 0.28) {
+      // Smoothly domed cranium crown
+      const t = (ny - 0.28) / 0.72;
+      widthScale = 1.0 - 0.15 * t * t;
+      depthScale = 1.0 - 0.14 * t * t;
+      yLift = -0.04 * t * t * (rx * rx + rz * rz * 0.6);
+    } else if (ny < 0.05) {
+      // Graceful cheek-to-chin taper starting from mid-cheek down to chin tip
+      const t = (0.05 - ny) / 1.05; // 0 -> 1 at bottom
+      const jawTaper = isFemale ? 0.37 : 0.30;
+      widthScale = 1.0 - jawTaper * Math.pow(t, 1.38);
+      depthScale = 1.0 - 0.22 * Math.pow(t, 1.45);
+      // Softly lift outer jaw corners into a natural oval chin curve
+      const lateral = Math.abs(rx);
+      if (lateral > 0.28) {
+        const ct = (lateral - 0.28) / 0.72;
+        yLift = (isFemale ? 0.115 : 0.095) * Math.pow(t, 1.25) * Math.pow(ct, 1.55);
       }
     }
 
-    const fx = rx * 0.44 * jawScale;
+    const fx = rx * hw * widthScale;
     const fy = oy + yLift;
-    const fz = rz * 0.40 * (0.35 + 0.65 * jawScale);
+    const fz = rz * hd * depthScale;
 
     pos.setXYZ(i, fx, fy, fz);
 
-    // Planar UV projection on front face so facial expressions stay 100% undistorted
-    if (oz > 0.38) {
-      uv.setXY(i, 0.5 + (fx / 0.82), 0.50 + (fy / 0.86));
+    // Clean planar UV projection across front face for crisp 256x256 eyes & expression
+    if (oz > hd * 0.92) {
+      uv.setXY(i, 0.5 + (fx / (headW * 0.96)), 0.50 + (fy / (headH * 0.98)));
     }
   }
 
@@ -104,8 +115,9 @@ function createVoxelCharacter(key, cfg) {
   root.rotation.y = cfg.rotY || 0;
   (stageSpinGroup || scene).add(root);
 
-  const skinHexVal = cfg.skinHex || (['ross', 'chandler', 'joey'].includes(key) ? '#f7c5a3' : '#fde5c8');
-  const skinMat = mat(cfg.skin || (['ross', 'chandler', 'joey'].includes(key) ? 0xf7c5a3 : 0xfde5c8), { grain: false });
+  const isFemale = ['rachel', 'monica', 'phoebe'].includes(key);
+  const skinHexVal = cfg.skinHex || (isFemale ? '#fde6cf' : (key === 'gunther' ? '#fbe4cc' : '#f7cdb2'));
+  const skinMat = mat(cfg.skin || (isFemale ? 0xfde6cf : (key === 'gunther' ? 0xfbe4cc : 0xf7cdb2)), { grain: false, roughness: 0.72 });
   const makeFaceTex = (expr) => {
     const tex = PixelTextures.charFace(skinHexVal, cfg.eyeHex || '#2c1e16', '#8c3b2b', key, expr);
     tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -117,160 +129,182 @@ function createVoxelCharacter(key, cfg) {
     blink: makeFaceTex('blink'),
     talk: makeFaceTex('talk')
   };
-  const faceMat = mat(0xffffff, { map: faceTextures.normal, grain: false });
+  const faceMat = mat(0xffffff, { map: faceTextures.normal, grain: false, roughness: 0.72 });
 
-  // Articulated Head Group with Softly Rounded Pillow-Box Mii Head!
+  // Articulated Head Group with Slender Sculpted V-Oval Head + 3D Nose & Ears!
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 1.90, 0);
+  headGroup.position.set(0, 1.88, 0);
   root.add(headGroup);
 
   const headMesh = createMiiHeadMesh(key, skinMat, faceMat);
   headGroup.add(headMesh);
 
-  // Softly Rounded Neck
-  voxCyl(0.18, 0.20, 0.22, 10, skinMat, 0, 1.40, 0, root);
+  // Subtle 3D Sculpted Nose & Side Ears (gives true 3D profile from every camera angle!)
+  const frontZ = isFemale ? 0.335 : 0.35;
+  const earX = isFemale ? 0.33 : 0.35;
+  miiHairLock(isFemale ? 0.075 : 0.088, isFemale ? 0.115 : 0.13, 0.085, skinMat, 0, -0.025, frontZ, headGroup, -0.14, 0, 0, 0.3);
+  [-1, 1].forEach(dir => {
+    miiHairLock(0.08, 0.16, 0.11, skinMat, dir * earX, -0.01, -0.02, headGroup, 0, 0, dir * -0.08, 0.3);
+  });
 
-  // Layered Soft-Voxel Mii Hair matching each character's Mii reference photo!
+  // Slender Proportionate Neck & Collarbone Base
+  voxCyl(isFemale ? 0.135 : 0.155, isFemale ? 0.155 : 0.175, 0.24, 10, skinMat, 0, 1.40, 0, root);
+
+  // Tailored Hair Hugging the Slimmer Cranium & Framing the Cheekbones!
   const hairMat = mat(cfg.hairColor, { variance: 8 });
   const hairInnerMat = mat(cfg.hairInnerColor || cfg.hairColor, { variance: 8 });
 
   if (cfg.hairStyle === 'mii_monica') {
-    // MONICA: Jet-black center-parted wavy shoulder-length bob!
-    miiHairLock(0.94, 0.30, 0.88, hairMat, 0, 0.38, -0.02, headGroup); // Top crown
-    miiHairLock(0.92, 0.88, 0.26, hairMat, 0, -0.02, -0.32, headGroup, 0, 0, 0, 0.25); // Back hair
-    // Center-parted M-arch forehead waves (with center parting gap)
-    miiHairLock(0.36, 0.14, 0.20, hairMat, -0.24, 0.34, 0.34, headGroup, 0, 0, 0.14);
-    miiHairLock(0.36, 0.14, 0.20, hairMat, 0.24, 0.34, 0.34, headGroup, 0, 0, -0.14);
-    // Wavy side locks framing cheeks softly
+    // MONICA: Glossy jet-black sleek shoulder-length bob with clean center part!
+    miiHairLock(0.76, 0.26, 0.76, hairMat, 0, 0.37, -0.02, headGroup);
+    miiHairLock(0.74, 0.86, 0.24, hairMat, 0, -0.04, -0.28, headGroup, 0, 0, 0, 0.25);
+    miiHairLock(0.30, 0.12, 0.16, hairMat, -0.18, 0.33, 0.28, headGroup, 0, 0, 0.16);
+    miiHairLock(0.30, 0.12, 0.16, hairMat, 0.18, 0.33, 0.28, headGroup, 0, 0, -0.16);
     [-1, 1].forEach(dir => {
-      miiHairLock(0.20, 0.56, 0.72, hairMat, dir * 0.42, 0.10, -0.02, headGroup);
-      miiHairLock(0.22, 0.44, 0.64, hairMat, dir * 0.44, -0.16, 0.01, headGroup, 0, 0, dir * 0.08);
-      miiHairLock(0.18, 0.36, 0.52, hairMat, dir * 0.39, -0.38, 0.02, headGroup, 0, 0, dir * -0.08, 0.5);
-      miiHairLock(0.16, 0.32, 0.44, hairInnerMat, dir * 0.29, -0.42, -0.02, headGroup, 0, 0, 0, 0.5);
+      miiHairLock(0.15, 0.56, 0.62, hairMat, dir * 0.34, 0.06, -0.02, headGroup);
+      miiHairLock(0.14, 0.42, 0.50, hairMat, dir * 0.31, -0.28, 0.02, headGroup, 0, 0, dir * 0.12, 0.5);
+      miiHairLock(0.13, 0.34, 0.42, hairInnerMat, dir * 0.25, -0.38, -0.02, headGroup, 0, 0, dir * 0.08, 0.5);
     });
   } else if (cfg.hairStyle === 'mii_phoebe') {
-    // PHOEBE: Pale golden-blonde center-parted wavy long hair with warm golden-tan inner layer!
-    miiHairLock(0.96, 0.30, 0.88, hairMat, 0, 0.38, -0.02, headGroup);
-    miiHairLock(0.94, 0.98, 0.26, hairInnerMat, 0, -0.08, -0.32, headGroup, 0, 0, 0, 0.3);
-    // Center-parted M-arch blonde hairline with golden-tan inner root contour
-    miiHairLock(0.34, 0.12, 0.20, hairInnerMat, -0.22, 0.32, 0.34, headGroup, 0, 0, 0.14);
-    miiHairLock(0.34, 0.12, 0.20, hairInnerMat, 0.22, 0.32, 0.34, headGroup, 0, 0, -0.14);
-    miiHairLock(0.38, 0.14, 0.20, hairMat, -0.24, 0.36, 0.33, headGroup, 0, 0, 0.16);
-    miiHairLock(0.38, 0.14, 0.20, hairMat, 0.24, 0.36, 0.33, headGroup, 0, 0, -0.16);
-    // Wavy outer blonde locks + golden-tan inner shoulder locks
+    // PHOEBE: Long flowing golden-blonde boho waves cascading past shoulders!
+    miiHairLock(0.77, 0.26, 0.76, hairMat, 0, 0.37, -0.02, headGroup);
+    miiHairLock(0.76, 1.02, 0.24, hairInnerMat, 0, -0.10, -0.28, headGroup, 0, 0, 0, 0.3);
+    miiHairLock(0.30, 0.12, 0.16, hairMat, -0.18, 0.34, 0.28, headGroup, 0, 0, 0.16);
+    miiHairLock(0.30, 0.12, 0.16, hairMat, 0.18, 0.34, 0.28, headGroup, 0, 0, -0.16);
     [-1, 1].forEach(dir => {
-      miiHairLock(0.20, 0.58, 0.72, hairMat, dir * 0.43, 0.08, -0.02, headGroup);
-      miiHairLock(0.22, 0.46, 0.64, hairMat, dir * 0.45, -0.18, 0.01, headGroup, 0, 0, dir * 0.10);
-      miiHairLock(0.18, 0.42, 0.52, hairMat, dir * 0.41, -0.44, 0.02, headGroup, 0, 0, dir * -0.06, 0.5);
-      miiHairLock(0.18, 0.44, 0.46, hairInnerMat, dir * 0.30, -0.48, -0.03, headGroup, 0, 0, dir * 0.06, 0.5);
+      miiHairLock(0.15, 0.58, 0.62, hairMat, dir * 0.34, 0.05, -0.02, headGroup);
+      miiHairLock(0.15, 0.48, 0.52, hairMat, dir * 0.33, -0.32, 0.02, headGroup, 0, 0, dir * 0.06, 0.5);
+      miiHairLock(0.14, 0.46, 0.44, hairInnerMat, dir * 0.26, -0.44, -0.03, headGroup, 0, 0, dir * 0.08, 0.5);
     });
   } else if (cfg.hairStyle === 'mii_rachel') {
-    // RACHEL: Iconic honey-caramel "The Rachel" cut with side-swept bangs & inward-curving layered tips!
-    miiHairLock(0.96, 0.32, 0.88, hairMat, 0, 0.38, -0.02, headGroup);
-    miiHairLock(0.92, 0.92, 0.26, hairInnerMat, 0, -0.04, -0.32, headGroup, 0, 0, 0, 0.3);
-    // Side-swept bangs cleanly framing upper forehead (never poking out like horns!)
-    miiHairLock(0.52, 0.15, 0.18, hairMat, -0.15, 0.33, 0.35, headGroup, 0, 0, -0.18);
-    miiHairLock(0.28, 0.14, 0.18, hairMat, 0.26, 0.34, 0.34, headGroup, 0, 0, -0.22);
-    // Layered caramel & chestnut side locks curving gently inward around jawline
+    // RACHEL: Iconic layered honey-caramel "The Rachel" cut curving inward along her V-line jaw!
+    miiHairLock(0.77, 0.28, 0.76, hairMat, 0, 0.37, -0.02, headGroup);
+    miiHairLock(0.74, 0.90, 0.24, hairInnerMat, 0, -0.05, -0.28, headGroup, 0, 0, 0, 0.3);
+    miiHairLock(0.42, 0.13, 0.16, hairMat, -0.11, 0.33, 0.29, headGroup, 0, 0, -0.16);
+    miiHairLock(0.24, 0.12, 0.16, hairMat, 0.20, 0.34, 0.28, headGroup, 0, 0, -0.20);
     [-1, 1].forEach(dir => {
-      miiHairLock(0.21, 0.60, 0.72, hairMat, dir * 0.43, 0.06, -0.01, headGroup);
-      miiHairLock(0.20, 0.42, 0.60, hairMat, dir * 0.39, -0.32, 0.02, headGroup, 0, 0, dir * 0.14, 0.5);
-      miiHairLock(0.17, 0.40, 0.50, hairInnerMat, dir * 0.29, -0.40, -0.02, headGroup, 0, 0, dir * 0.12, 0.5);
+      miiHairLock(0.16, 0.56, 0.62, hairMat, dir * 0.34, 0.05, -0.01, headGroup);
+      miiHairLock(0.15, 0.42, 0.50, hairMat, dir * 0.30, -0.30, 0.03, headGroup, 0, 0, dir * 0.18, 0.55);
+      miiHairLock(0.13, 0.38, 0.44, hairInnerMat, dir * 0.24, -0.38, -0.02, headGroup, 0, 0, dir * 0.14, 0.55);
     });
   } else if (cfg.hairStyle === 'mii_ross') {
-    // ROSS (5/7): Jet-black short textured crop with angular polygonal crown & neat tapered sideburns!
-    miiHairLock(0.92, 0.28, 0.88, hairMat, 0, 0.40, -0.02, headGroup);
-    miiHairLock(0.64, 0.16, 0.68, hairMat, 0, 0.49, 0.02, headGroup); // Textured polygonal center peak
-    miiHairLock(0.90, 0.56, 0.24, hairMat, 0, 0.12, -0.33, headGroup, 0, 0, 0, 0.2);
-    // Clean forehead hairline arch
-    miiHairLock(0.84, 0.12, 0.18, hairMat, 0, 0.36, 0.34, headGroup);
-    // Tapered sideburns hugging upper temples
+    // ROSS: Clean 90s dark textured hair with slightly taller center wave & neat sideburns!
+    miiHairLock(0.76, 0.25, 0.76, hairMat, 0, 0.38, -0.02, headGroup);
+    miiHairLock(0.52, 0.15, 0.58, hairMat, 0, 0.47, 0.02, headGroup);
+    miiHairLock(0.74, 0.54, 0.22, hairMat, 0, 0.12, -0.29, headGroup, 0, 0, 0, 0.25);
+    miiHairLock(0.68, 0.11, 0.16, hairMat, 0, 0.35, 0.29, headGroup);
     [-1, 1].forEach(dir => {
-      miiHairLock(0.15, 0.44, 0.50, hairMat, dir * 0.42, 0.14, -0.02, headGroup, 0, 0, dir * -0.05, 0.4);
+      miiHairLock(0.12, 0.38, 0.44, hairMat, dir * 0.35, 0.16, -0.02, headGroup, 0, 0, dir * -0.04, 0.45);
     });
   } else if (cfg.hairStyle === 'mii_chandler') {
-    // CHANDLER (6/7): Chestnut-brown spiky flat-top Mii hair with jagged sawtooth spikes on top & slim sideburns!
-    miiHairLock(0.94, 0.26, 0.88, hairMat, 0, 0.40, -0.02, headGroup);
-    miiHairLock(0.90, 0.56, 0.24, hairMat, 0, 0.12, -0.33, headGroup, 0, 0, 0, 0.2);
-    // Jagged spiky crown tufts angled across the top (matching 6/7 reference!)
-    miiHairLock(0.28, 0.16, 0.46, hairMat, -0.28, 0.49, 0.06, headGroup, 0, 0, 0.22);
-    miiHairLock(0.34, 0.18, 0.48, hairMat, 0.02, 0.51, 0.06, headGroup, 0, 0, 0.18);
-    miiHairLock(0.28, 0.16, 0.46, hairMat, 0.28, 0.49, 0.06, headGroup, 0, 0, 0.22);
-    // Slim vertical sideburns
+    // CHANDLER: Neat chestnut-brown 90s textured front quiff & tapered temples!
+    miiHairLock(0.76, 0.24, 0.76, hairMat, 0, 0.38, -0.02, headGroup);
+    miiHairLock(0.74, 0.52, 0.22, hairMat, 0, 0.12, -0.29, headGroup, 0, 0, 0, 0.25);
+    miiHairLock(0.24, 0.14, 0.42, hairMat, -0.20, 0.46, 0.06, headGroup, -0.08, 0, 0.18);
+    miiHairLock(0.28, 0.16, 0.44, hairMat, 0.02, 0.48, 0.07, headGroup, -0.10, 0, 0.12);
+    miiHairLock(0.24, 0.14, 0.42, hairMat, 0.21, 0.46, 0.06, headGroup, -0.08, 0, -0.14);
     [-1, 1].forEach(dir => {
-      miiHairLock(0.14, 0.44, 0.48, hairMat, dir * 0.42, 0.15, -0.01, headGroup, 0, 0, 0, 0.35);
+      miiHairLock(0.11, 0.38, 0.42, hairMat, dir * 0.35, 0.16, -0.01, headGroup, 0, 0, 0, 0.4);
     });
   } else if (cfg.hairStyle === 'mii_joey') {
-    // JOEY (7/7): Jet-black 90s asymmetrical Curtain Hair (off-center part on left with long sweeping right curtain bang!)
-    miiHairLock(0.94, 0.30, 0.88, hairMat, 0, 0.40, -0.02, headGroup);
-    miiHairLock(0.90, 0.58, 0.24, hairMat, 0, 0.10, -0.33, headGroup, 0, 0, 0, 0.25);
-    // Left curtain bang sweeping down to left temple
-    miiHairLock(0.36, 0.18, 0.20, hairMat, -0.28, 0.30, 0.34, headGroup, 0, 0, 0.42);
-    // Long diagonal right curtain bang sweeping from off-center part (-0.08, 0.38) across to right temple (+0.38, 0.16)!
-    miiHairLock(0.56, 0.20, 0.20, hairMat, 0.16, 0.29, 0.35, headGroup, 0, 0, -0.38);
-    // Rounded fuller side hair + short sideburns at ears
+    // JOEY: Handsome 90s dark parted curtain bangs & neat tapered sides!
+    miiHairLock(0.77, 0.26, 0.76, hairMat, 0, 0.38, -0.02, headGroup);
+    miiHairLock(0.74, 0.54, 0.22, hairMat, 0, 0.11, -0.29, headGroup, 0, 0, 0, 0.25);
+    miiHairLock(0.28, 0.15, 0.16, hairMat, -0.21, 0.30, 0.29, headGroup, 0, 0, 0.36);
+    miiHairLock(0.42, 0.16, 0.16, hairMat, 0.13, 0.30, 0.30, headGroup, 0, 0, -0.34);
     [-1, 1].forEach(dir => {
-      miiHairLock(0.18, 0.46, 0.54, hairMat, dir * 0.43, 0.16, -0.01, headGroup, 0, 0, dir * -0.08, 0.35);
+      miiHairLock(0.13, 0.40, 0.46, hairMat, dir * 0.35, 0.16, -0.01, headGroup, 0, 0, dir * -0.06, 0.4);
     });
   } else {
-    // Gunther's Bleached-Blonde Spiky Hair
-    miiHairLock(0.92, 0.28, 0.88, hairMat, 0, 0.39, -0.01, headGroup);
-    miiHairLock(0.90, 0.65, 0.24, hairMat, 0, 0.08, -0.33, headGroup, 0, 0, 0, 0.2);
+    // Gunther's Bleached-Blonde Flat-Top
+    miiHairLock(0.75, 0.25, 0.75, hairMat, 0, 0.38, -0.01, headGroup);
+    miiHairLock(0.72, 0.56, 0.22, hairMat, 0, 0.10, -0.28, headGroup, 0, 0, 0, 0.25);
     [-1, 1].forEach(dir => {
-      miiHairLock(0.16, 0.38, 0.52, hairMat, dir * 0.41, 0.16, -0.02, headGroup);
+      miiHairLock(0.12, 0.36, 0.44, hairMat, dir * 0.34, 0.16, -0.02, headGroup);
     });
     if (cfg.hairStyle === 'spiky') {
-      miiHairLock(0.78, 0.20, 0.68, hairMat, 0, 0.50, 0.04, headGroup);
+      miiHairLock(0.64, 0.17, 0.56, hairMat, 0, 0.47, 0.03, headGroup);
     }
   }
 
-  // Balanced Soft-Edged Torso (Clean shoulders that work seamlessly with both sweaters and open jackets!)
+  // Tailored 90s Layered Torso (Shirts, Collars, Jackets, Sweater Vests, Apron & Necklaces!)
   const torsoGroup = new THREE.Group();
   torsoGroup.position.set(0, 0.91, 0);
   root.add(torsoGroup);
 
+  const torsoW = isFemale ? 0.68 : 0.74;
+  const torsoD = isFemale ? 0.42 : 0.46;
   const torsoMat = mat(cfg.shirtColor, { variance: 10 });
-  miiHairLock(0.74, 0.98, 0.46, torsoMat, 0, 0, 0, torsoGroup);
+  miiHairLock(torsoW, 0.98, torsoD, torsoMat, 0, 0, 0, torsoGroup);
+
+  if (cfg.collarColor) {
+    voxBox(0.30, 0.12, torsoD + 0.03, cfg.collarColor, 0, 0.44, 0.01, torsoGroup);
+  }
+  if (cfg.vestAccent) {
+    // Argyle / V-neck sweater vest chest stripe (Chandler!)
+    voxBox(torsoW - 0.10, 0.14, torsoD + 0.03, cfg.vestAccent, 0, 0.10, 0.01, torsoGroup);
+  }
+  if (cfg.necklaceColor) {
+    voxBox(0.24, 0.08, 0.06, cfg.necklaceColor, 0, 0.32, torsoD * 0.5 + 0.02, torsoGroup);
+  }
+  if (cfg.apronColor) {
+    voxBox(torsoW - 0.16, 0.56, 0.06, cfg.apronColor, 0, -0.16, torsoD * 0.5 + 0.02, torsoGroup);
+  }
   if (cfg.tieColor) {
-    voxBox(0.16, 0.60, 0.48, cfg.tieColor, 0, 0.01, 0.02, torsoGroup);
+    voxBox(0.13, 0.58, 0.06, cfg.tieColor, 0, 0.04, torsoD * 0.5 + 0.025, torsoGroup);
   }
   if (cfg.jacketColor) {
-    miiHairLock(0.24, 0.98, 0.50, cfg.jacketColor, -0.26, 0, 0.01, torsoGroup);
-    miiHairLock(0.24, 0.98, 0.50, cfg.jacketColor, 0.26, 0, 0.01, torsoGroup);
+    const jMat = mat(cfg.jacketColor, { variance: 10 });
+    const jX = torsoW * 0.34;
+    miiHairLock(0.23, 0.99, torsoD + 0.05, jMat, -jX, 0, 0.01, torsoGroup);
+    miiHairLock(0.23, 0.99, torsoD + 0.05, jMat, jX, 0, 0.01, torsoGroup);
   }
 
-  // Articulated Arms (Softly rounded rectangular arms attached flush to the shoulders!)
+  // Articulated Arms with Cuffs & Detailed Coffee Mug
+  const armX = isFemale ? 0.45 : 0.49;
+  const sleeveMat = mat(cfg.jacketColor || cfg.sleeveColor || cfg.shirtColor, { variance: 10 });
+
   const leftArm = new THREE.Group();
-  leftArm.position.set(-0.50, 1.32, 0);
-  miiHairLock(0.24, 0.74, 0.26, cfg.jacketColor || cfg.shirtColor, 0, -0.30, 0, leftArm);
-  miiHairLock(0.20, 0.20, 0.22, skinMat, 0, -0.72, 0, leftArm);
+  leftArm.position.set(-armX, 1.32, 0);
+  miiHairLock(0.22, 0.72, 0.24, sleeveMat, 0, -0.30, 0, leftArm);
+  miiHairLock(0.18, 0.20, 0.20, skinMat, 0, -0.71, 0, leftArm);
   root.add(leftArm);
 
   const rightArm = new THREE.Group();
-  rightArm.position.set(0.50, 1.32, 0);
-  miiHairLock(0.24, 0.74, 0.26, cfg.jacketColor || cfg.shirtColor, 0, -0.30, 0, rightArm);
-  miiHairLock(0.20, 0.20, 0.22, skinMat, 0, -0.72, 0, rightArm);
+  rightArm.position.set(armX, 1.32, 0);
+  miiHairLock(0.22, 0.72, 0.24, sleeveMat, 0, -0.30, 0, rightArm);
+  miiHairLock(0.18, 0.20, 0.20, skinMat, 0, -0.71, 0, rightArm);
   if (cfg.hasMug) {
-    voxCyl(0.15, 0.13, 0.25, 8, 0xf5b935, 0, -0.75, 0.22, rightArm);
+    const mugGroup = new THREE.Group();
+    mugGroup.position.set(0, -0.74, 0.22);
+    voxCyl(0.15, 0.13, 0.25, 10, 0xf5b935, 0, 0, 0, mugGroup);
+    voxCyl(0.13, 0.13, 0.03, 10, 0x3b2112, 0, 0.12, 0, mugGroup); // Dark espresso inside!
+    voxBox(0.05, 0.14, 0.09, 0xf5b935, 0.15, 0, 0, mugGroup);      // 3D Mug Handle!
+    rightArm.add(mugGroup);
     rightArm.rotation.x = -0.65;
     rightArm.userData.hasMug = true;
   }
   root.add(rightArm);
 
-  // Articulated Left & Right Legs (Supports both Seated Pose & Walking Swing!)
+  // Articulated Left & Right Legs + Two-Tone Sneakers/Loafers!
   const pantsMat = mat(cfg.pantsColor, { variance: 12 });
-  const shoeMat = mat(0x241914);
+  const shoeMat = mat(cfg.shoeColor || 0x261b16, { roughness: 0.7 });
+  const soleMat = mat(0xf2ede4, { roughness: 0.85 });
+  const legW = isFemale ? 0.30 : 0.33;
+  const legX = isFemale ? 0.19 : 0.21;
 
   const leftLeg = new THREE.Group();
-  leftLeg.position.set(-0.22, 0.42, 0);
-  voxBox(0.34, 0.72, 0.34, pantsMat, 0, -0.32, 0, leftLeg);
-  voxBox(0.34, 0.2, 0.44, shoeMat, 0, -0.72, 0.05, leftLeg);
+  leftLeg.position.set(-legX, 0.42, 0);
+  voxBox(legW, 0.70, legW, pantsMat, 0, -0.32, 0, leftLeg);
+  voxBox(legW, 0.15, 0.43, shoeMat, 0, -0.70, 0.05, leftLeg);
+  voxBox(legW + 0.02, 0.05, 0.45, soleMat, 0, -0.79, 0.05, leftLeg);
   root.add(leftLeg);
 
   const rightLeg = new THREE.Group();
-  rightLeg.position.set(0.22, 0.42, 0);
-  voxBox(0.34, 0.72, 0.34, pantsMat, 0, -0.32, 0, rightLeg);
-  voxBox(0.34, 0.2, 0.44, shoeMat, 0, -0.72, 0.05, rightLeg);
+  rightLeg.position.set(legX, 0.42, 0);
+  voxBox(legW, 0.70, legW, pantsMat, 0, -0.32, 0, rightLeg);
+  voxBox(legW, 0.15, 0.43, shoeMat, 0, -0.70, 0.05, rightLeg);
+  voxBox(legW + 0.02, 0.05, 0.45, soleMat, 0, -0.79, 0.05, rightLeg);
   root.add(rightLeg);
 
   if (cfg.seated) {
@@ -299,10 +333,14 @@ function createVoxelCharacter(key, cfg) {
 
   const bubbleEl = document.createElement('div');
   bubbleEl.className = 'voxel-bubble';
+  bubbleEl.title = '点击展开完整上下文并点词发音收藏';
   bubbleEl.innerHTML = `
     <div class="vb-header">
       <span class="vb-speaker" style="background:${CHAR_META[key].color}">${CHAR_META[key].name}</span>
-      <span class="vb-step"></span>
+      <div class="flex items-center gap-1.5">
+        <span class="vb-step"></span>
+        <span class="vb-lookup-hint">查词 ▸</span>
+      </div>
     </div>
     <div class="vb-text"></div>
     <div class="vb-trans"></div>
@@ -363,56 +401,56 @@ function buildAllCharacters() {
     x: -2.35, y: 1.38, z: 2.45, rotY: 0.18,
     seated: true, hasMug: true,
     monicaPose: { x: 22.4, y: 1.28, z: -0.5, rotY: -1.57, seated: true, visible: true },
-    hairColor: 0xac762c, hairInnerColor: 0x7c5018, hairStyle: 'mii_rachel',
-    shirtColor: 0x26282a, pantsColor: 0x2b3648
+    hairColor: 0xb67f34, hairInnerColor: 0x87581d, hairStyle: 'mii_rachel',
+    shirtColor: 0xf4eee6, jacketColor: 0x3b5272, sleeveColor: 0xf4eee6, pantsColor: 0x2c384a, shoeColor: 0x3b2418
   });
 
   createVoxelCharacter('monica', {
     x: -0.5, y: 1.38, z: 2.45, rotY: 0.0,
     seated: true,
     monicaPose: { x: 18.35, y: 1.32, z: 0.45, rotY: 1.57, seated: true, visible: true },
-    hairColor: 0x18181c, hairInnerColor: 0x101014, hairStyle: 'mii_monica',
-    shirtColor: 0x242628, pantsColor: 0x2e4a70
+    hairColor: 0x1a181c, hairInnerColor: 0x111014, hairStyle: 'mii_monica',
+    shirtColor: 0xb82d34, collarColor: 0xf7f3ec, pantsColor: 0x315482, shoeColor: 0x221b18
   });
 
   createVoxelCharacter('chandler', {
     x: 1.35, y: 1.38, z: 2.45, rotY: -0.2,
     seated: true,
     monicaPose: { x: -26.0, y: 1.32, z: -0.5, rotY: 0.32, seated: true, visible: true },
-    hairColor: 0x422614, hairStyle: 'mii_chandler',
-    shirtColor: 0x523b1e, pantsColor: 0x4a4238
+    hairColor: 0x4d2e19, hairStyle: 'mii_chandler',
+    shirtColor: 0x384b68, collarColor: 0xfaf8f5, vestAccent: 0x8f2f3a, sleeveColor: 0xf2f4f7, pantsColor: 0xb59b78, shoeColor: 0x3a2618
   });
 
   createVoxelCharacter('ross', {
     x: 4.85, y: 1.32, z: 5.65, rotY: -0.82,
     seated: true,
     monicaPose: { x: 26.3, y: 1.72, z: -7.2, rotY: -0.52, seated: true, visible: true },
-    hairColor: 0x161618, hairStyle: 'mii_ross',
-    shirtColor: 0x523b1e, pantsColor: 0x2f2924
+    hairColor: 0x181618, hairStyle: 'mii_ross',
+    shirtColor: 0xdbe7f2, collarColor: 0xf7fafc, jacketColor: 0x4e3929, tieColor: 0x8f2424, pantsColor: 0x2c2723, shoeColor: 0x1f1713
   });
 
   createVoxelCharacter('joey', {
     x: -6.35, y: 1.28, z: 4.75, rotY: 1.18,
     seated: true,
     monicaPose: { x: -22.3, y: 1.32, z: 1.8, rotY: 0.32, seated: true, visible: true },
-    hairColor: 0x18181a, hairStyle: 'mii_joey',
-    shirtColor: 0xd63629, pantsColor: 0x354f78
+    hairColor: 0x1c191b, hairStyle: 'mii_joey',
+    shirtColor: 0xc9382e, jacketColor: 0x2c2421, pantsColor: 0x35547e, shoeColor: 0x261c17
   });
 
   createVoxelCharacter('phoebe', {
     x: 11.8, y: 1.72, z: 1.55, rotY: -1.68,
     seated: true,
     monicaPose: { x: 18.35, y: 1.32, z: 3.0, rotY: 1.57, seated: true, visible: true },
-    hairColor: 0xebd282, hairInnerColor: 0xc4a654, hairStyle: 'mii_phoebe',
-    shirtColor: 0x7e38b8, pantsColor: 0x4a286e
+    hairColor: 0xebd384, hairInnerColor: 0xc4a654, hairStyle: 'mii_phoebe',
+    shirtColor: 0x763ca8, jacketColor: 0x2e6f5c, necklaceColor: 0xf2c14e, pantsColor: 0x462866, shoeColor: 0x4a2c1d
   });
 
   createVoxelCharacter('gunther', {
     x: -11.4, y: 1.05, z: -2.8, rotY: 1.35,
     seated: false,
     monicaPose: { x: -11.4, y: 1.05, z: -2.8, rotY: 1.35, seated: false, visible: false },
-    hairColor: 0xfff394, hairStyle: 'spiky',
-    shirtColor: 0x386648, tieColor: 0xd9453b, pantsColor: 0x26221e
+    hairColor: 0xfff292, hairStyle: 'spiky',
+    shirtColor: 0xebf2ea, jacketColor: 0x2b5c42, sleeveColor: 0xebf2ea, tieColor: 0xd9453b, pantsColor: 0x26221e, shoeColor: 0x1e1815
   });
 }
 

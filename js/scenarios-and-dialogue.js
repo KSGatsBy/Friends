@@ -717,6 +717,7 @@ function setCameraPreset(presetName) {
   document.querySelectorAll('.cam-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.cam === presetName);
   });
+  document.querySelectorAll('.char-pill').forEach(pill => pill.classList.remove('active'));
 }
 
 function applyZoomSliderValue(val) {
@@ -731,24 +732,31 @@ function applyZoomSliderValue(val) {
   camTargetLook = farLook.clone().lerp(nearLook, t);
   updateZoomLabel(val);
   document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.char-pill').forEach(pill => pill.classList.remove('active'));
 }
 
 function updateZoomLabel(val) {
+  const pct = Math.round(THREE.MathUtils.clamp(((val - 15) / 85) * 100, 0, 100));
+  const fillEl = document.getElementById('zoom-track-fill');
+  const thumbEl = document.getElementById('zoom-track-thumb');
+  if (fillEl) fillEl.style.height = `${pct}%`;
+  if (thumbEl) thumbEl.style.bottom = `${pct}%`;
+
   const lbl = document.getElementById('zoom-label');
   if (!lbl) return;
-  if (val < 32) lbl.textContent = '微缩孤岛';
-  else if (val < 68) lbl.textContent = '咖啡馆中景';
+  if (val < 32) lbl.textContent = '微缩全景';
+  else if (val < 68) lbl.textContent = (currentLocation === 'monica') ? '双公寓中景' : '咖啡馆中景';
   else lbl.textContent = '人物特写';
 }
 
 function focusCharacter(charKey) {
   const co = charObjects[charKey];
   if (!co) return;
+  closeDialogueCard();
   const charLines = linesFor(charKey);
   if (charLines.length) {
     const pick = charLines[Math.floor(Math.random() * charLines.length)];
     playConversationScene(pick);
-    openDialogueCard(pick);
   }
 
   const p = new THREE.Vector3();
@@ -762,9 +770,11 @@ function focusCharacter(charKey) {
     updateZoomLabel(88);
   }
 
+  document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.char-pill').forEach(pill => {
     pill.classList.toggle('active', pill.dataset.char === charKey);
   });
+  flash(`🎥 已聚焦 ${CHAR_META[charKey]?.name || charKey} · 点击头顶气泡可查词发音`);
 }
 
 // ==================== INTERACTIVE DIALOGUE & WORD CARD ====================

@@ -76,6 +76,8 @@ function initThreeScene() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
 
   controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.target.copy(CAM_PRESETS.island.look);
@@ -104,9 +106,13 @@ function initThreeScene() {
     }
   }, { passive: true });
 
-  const ambientLight = new THREE.AmbientLight(0xfff5e8, 0.82);
+  const ambientLight = new THREE.AmbientLight(0xfff5e8, 0.76);
   ambientLight.name = 'ambientLight';
   scene.add(ambientLight);
+
+  const hemiLight = new THREE.HemisphereLight(0xfff7e8, 0x6b4a35, 0.24);
+  hemiLight.name = 'hemiLight';
+  scene.add(hemiLight);
 
   const dirLight = new THREE.DirectionalLight(0xfff0d6, 0.92);
   dirLight.name = 'dirLight';
@@ -201,36 +207,107 @@ function isObjectVisibleInHierarchy(obj) {
   return true;
 }
 
+function getHoverTooltipForData(data) {
+  if (!data) return '';
+  if (data.type === 'character') {
+    const meta = CHAR_META[data.char];
+    return `👤 点击聚焦：${meta ? meta.name : data.char}`;
+  }
+  if (data.type === 'animated_door') {
+    const clean = data.message ? data.message.replace(/^🚪\s*/, '').split('！')[0] : '公寓房门';
+    return `🚪 点击开/关 · ${clean}`;
+  }
+  if (data.type === 'barcalounger') return '🛋️ 点击弹起/收回灵魂皮躺椅脚托';
+  if (data.type === 'cheesecake') return '🍰 点击触发：过道偷吃芝士蛋糕';
+  if (data.type === 'foosball') return '⚽ 点击触发：19号桌上足球大战';
+  if (data.type === 'canoe') return '🛶 点击触发：客厅划独木舟';
+  if (data.type === 'pat_dog' || data.type === 'pat_the_dog') return '🐶 点击互动：Pat the Dog 陶瓷大白狗';
+  if (data.type === 'duck' || data.type === 'chick_duck') return '🐥 点击互动：Chandler 的小鸡与小鸭';
+  if (data.type === 'hugsy') return '🐧 点击互动：Joey 的企鹅玩偶 Hugsy';
+  if (data.type === 'tv') return '📺 点击查看：Joey 打造的超大电视柜';
+  if (data.type === 'bathroom') return '🛁 点击互动：Monica 浴室泡澡小黄鸭';
+  if (data.type === 'taxi') return '🚕 点击鸣笛加速：纽约黄色计程车';
+  if (data.type === 'pigeon') return '🐦 点击惊飞：消防梯曼哈顿小鸽子';
+  if (data.type === 'window') return '🔭 点击触发：飘窗围观街对面';
+  if (data.type === 'coffee') {
+    return data.scenario === 'trivia' ? '🏆 点击触发：公寓归属大竞猜' : '☕ 点击升腾热咖啡浓缩蒸汽';
+  }
+  if (data.type === 'cake') return '🍰 点击触发：Joey 吧台护食';
+  if (data.type === 'guitar') return '🎸 点击触发：Phoebe 弹唱《Smelly Cat》';
+  if (data.type === 'sign') return '🔔 点击互动：Central Perk 霓虹招牌';
+  if (data.type === 'lamp') return '💡 点击互动：复古暖光落地灯';
+  if (data.message) {
+    const shortMsg = data.message.split(/[！!·]/)[0].trim();
+    return shortMsg.length > 26 ? `${shortMsg.slice(0, 26)}…` : shortMsg;
+  }
+  return '';
+}
+
 function setup3DInteractions() {
   const canvas = document.getElementById('voxel-canvas');
+  const hoverTip = document.getElementById('prop-hover-tip');
   let downX = 0, downY = 0;
+  let isPointerDragging = false;
   let hoverPending = false;
   let lastMoveX = 0, lastMoveY = 0;
 
-  // Throttle raycast hover cursor checks to once per animation frame (saves CPU on 120Hz trackpads)
+  const hideHoverTip = () => {
+    if (hoverTip) hoverTip.classList.add('hidden');
+  };
+
+  // Throttle raycast hover cursor & tooltip checks to once per animation frame (saves CPU on 120Hz trackpads)
   canvas.addEventListener('pointermove', e => {
     lastMoveX = e.clientX;
     lastMoveY = e.clientY;
+    if (isPointerDragging) {
+      hideHoverTip();
+      return;
+    }
     if (hoverPending) return;
     hoverPending = true;
     requestAnimationFrame(() => {
       hoverPending = false;
+      if (isPointerDragging || isCleanScreen) {
+        hideHoverTip();
+        return;
+      }
       const rect = canvas.getBoundingClientRect();
       mouse.x = ((lastMoveX - rect.left) / rect.width) * 2 - 1;
       mouse.y = -((lastMoveY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(mouse, camera);
       const hits = raycaster.intersectObjects(interactiveMeshes, false).filter(h => isObjectVisibleInHierarchy(h.object));
-      canvas.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+      if (hits.length > 0) {
+        canvas.style.cursor = 'pointer';
+        const tipText = getHoverTooltipForData(hits[0].object.userData);
+        if (hoverTip && tipText) {
+          hoverTip.textContent = tipText;
+          hoverTip.classList.remove('hidden');
+          const tipW = hoverTip.offsetWidth || 180;
+          const flipLeft = (lastMoveX + tipW + 28) > window.innerWidth;
+          hoverTip.style.left = `${flipLeft ? (lastMoveX - tipW - 14) : lastMoveX}px`;
+          hoverTip.style.top = `${Math.max(24, Math.min(window.innerHeight - 24, lastMoveY))}px`;
+        } else {
+          hideHoverTip();
+        }
+      } else {
+        canvas.style.cursor = 'grab';
+        hideHoverTip();
+      }
     });
   });
+
+  canvas.addEventListener('pointerleave', hideHoverTip);
 
   canvas.addEventListener('pointerdown', e => {
     downX = e.clientX;
     downY = e.clientY;
+    isPointerDragging = true;
+    hideHoverTip();
     canvas.style.cursor = 'grabbing';
   });
 
   canvas.addEventListener('pointerup', e => {
+    isPointerDragging = false;
     canvas.style.cursor = 'grab';
     if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
     const rect = canvas.getBoundingClientRect();
@@ -255,7 +332,8 @@ function setup3DInteractions() {
           flash(data.message || '🛋️ Joey & Chandler 的灵魂皮躺椅 Barcaloungers！');
         }
       } else if (data.type === 'coffee') {
-        boostCoffeeSteam();
+        if (data.scenario) triggerScenario(data.scenario);
+        else boostCoffeeSteam();
       } else if (data.type === 'guitar') {
         triggerScenario('smellycat');
       } else if (data.type === 'foosball') {
@@ -271,7 +349,7 @@ function setup3DInteractions() {
         SoundEngine.playSFX('canoe');
         animatedCanoe.activeUntil = performance.now() + 6500;
         triggerScenario('canoe');
-      } else if (data.type === 'pat_the_dog') {
+      } else if (data.type === 'pat_the_dog' || data.type === 'pat_dog') {
         SoundEngine.playSFX('bark');
         triggerCrowdEmotes({ joey: '🐶❤️', chandler: '🙄' });
         flash(data.message || '🐶 Pat the Dog 白狗雕像！Joey 巨星时期的心爱收藏！');
@@ -982,13 +1060,15 @@ function syncAtmosphereToCurrentTime(showToast = true) {
   const cafeScene = document.getElementById('cafe-scene');
   const timeIcon = document.getElementById('time-icon');
   const amb = scene ? scene.getObjectByName('ambientLight') : null;
+  const hemi = scene ? scene.getObjectByName('hemiLight') : null;
   const dir = scene ? scene.getObjectByName('dirLight') : null;
   const rim = scene ? scene.getObjectByName('rimLight') : null;
 
   if (timeOfDay === 0) {
     if (cafeScene) cafeScene.className = 'cafe-scene studio';
     if (timeIcon) timeIcon.textContent = '🎨';
-    if (amb) { amb.intensity = 0.82; amb.color.setHex(0xfff5e8); }
+    if (amb) { amb.intensity = 0.76; amb.color.setHex(0xfff5e8); }
+    if (hemi) { hemi.intensity = 0.24; hemi.color.setHex(0xfff7e8); hemi.groundColor.setHex(0x6b4a35); }
     if (dir) { dir.intensity = 0.92; dir.color.setHex(0xfff0d6); }
     if (rim) { rim.intensity = 0.40; rim.color.setHex(0xffeedd); }
     if (dustParticles) dustParticles.material.opacity = 0.52;
@@ -999,7 +1079,8 @@ function syncAtmosphereToCurrentTime(showToast = true) {
   } else if (timeOfDay === 1) {
     if (cafeScene) cafeScene.className = 'cafe-scene day';
     if (timeIcon) timeIcon.textContent = '☀️';
-    if (amb) { amb.intensity = 0.84; amb.color.setHex(0xfff1d6); }
+    if (amb) { amb.intensity = 0.78; amb.color.setHex(0xfff1d6); }
+    if (hemi) { hemi.intensity = 0.28; hemi.color.setHex(0xd6eeff); hemi.groundColor.setHex(0x8a5b38); }
     if (dir) { dir.intensity = 0.98; dir.color.setHex(0xffe4b5); }
     if (rim) { rim.intensity = 0.58; rim.color.setHex(0xfff3c4); }
     if (dustParticles) dustParticles.material.opacity = 0.70;
@@ -1010,7 +1091,8 @@ function syncAtmosphereToCurrentTime(showToast = true) {
   } else if (timeOfDay === 2) {
     if (cafeScene) cafeScene.className = 'cafe-scene evening';
     if (timeIcon) timeIcon.textContent = '🌅';
-    if (amb) { amb.intensity = 0.64; amb.color.setHex(0xffb894); }
+    if (amb) { amb.intensity = 0.58; amb.color.setHex(0xffb894); }
+    if (hemi) { hemi.intensity = 0.26; hemi.color.setHex(0xffa478); hemi.groundColor.setHex(0x452438); }
     if (dir) { dir.intensity = 0.72; dir.color.setHex(0xff9254); }
     if (rim) { rim.intensity = 0.75; rim.color.setHex(0xffaa66); }
     if (dustParticles) dustParticles.material.opacity = 0.85;
@@ -1021,7 +1103,8 @@ function syncAtmosphereToCurrentTime(showToast = true) {
   } else {
     if (cafeScene) cafeScene.className = 'cafe-scene night';
     if (timeIcon) timeIcon.textContent = '🌙';
-    if (amb) { amb.intensity = 0.45; amb.color.setHex(0x9bb4eb); }
+    if (amb) { amb.intensity = 0.38; amb.color.setHex(0x9bb4eb); }
+    if (hemi) { hemi.intensity = 0.20; hemi.color.setHex(0x4b6cb7); hemi.groundColor.setHex(0x281912); }
     if (dir) { dir.intensity = 0.38; dir.color.setHex(0x7ca2e8); }
     if (rim) { rim.intensity = 0.48; rim.color.setHex(0x8cb4ff); }
     if (dustParticles) dustParticles.material.opacity = 0.48;
@@ -1046,9 +1129,13 @@ function cycleTimeOfDay() {
 function toggleRetroPixelMode() {
   isRetroPixel = !isRetroPixel;
   const overlay = document.getElementById('pixel-overlay');
+  const canvas = document.getElementById('voxel-canvas');
+  const pixelBtn = document.getElementById('pixel-toggle');
   overlay?.classList.toggle('retro-on', isRetroPixel);
+  canvas?.classList.toggle('retro-pixel', isRetroPixel);
+  pixelBtn?.classList.toggle('active', isRetroPixel);
   onWindowResize();
-  flash(isRetroPixel ? '👾 已开启：8-Bit 复古像素颗粒滤镜' : '🧊 已开启：高清细颗粒体素微缩模型');
+  flash(isRetroPixel ? '👾 已开启：8-Bit 复古像素颗粒滤镜' : '🧊 已开启：高清抗锯齿体素微缩视野');
 }
 
 // ==================== UI BINDINGS & BOOTSTRAP ====================
@@ -1136,15 +1223,14 @@ function bindUIEvents() {
   });
 
   // Cinematic Tours, Aspect Framing, Screen Recording & Clean Screen Controls
-  document.getElementById('tour-btn')?.addEventListener('click', openTourModal);
-  document.getElementById('dock-tour-btn')?.addEventListener('click', openTourModal);
-  document.getElementById('record-btn')?.addEventListener('click', () => {
-    if (RecorderEngine.isRecordingActive()) {
+  document.getElementById('tour-btn')?.addEventListener('click', () => {
+    if (typeof RecorderEngine !== 'undefined' && RecorderEngine.isRecordingActive()) {
       RecorderEngine.stopRecording();
     } else {
       openTourModal();
     }
   });
+  document.getElementById('dock-tour-btn')?.addEventListener('click', openTourModal);
   document.getElementById('clean-screen-btn')?.addEventListener('click', () => toggleCleanScreen());
   document.getElementById('clean-screen-toast')?.addEventListener('click', () => toggleCleanScreen(false));
 

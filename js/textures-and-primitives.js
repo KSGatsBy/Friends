@@ -735,25 +735,23 @@ const PixelTextures = {
     }, 2, 2);
   },
 
-  hallwayRunner(rx = 4, ry = 10) {
+  hallwayRunner(rx = 3, ry = 8) {
     return this.createCanvas(32, 32, (ctx) => {
-      // 90s Manhattan Apartment Hallway Carpet
-      ctx.fillStyle = '#c7bca8';
+      // Classic NYC 4th-Floor Forest-Green & Cream-Gold Hallway Runner (matches blueprint!)
+      ctx.fillStyle = '#2d5c3b';
       ctx.fillRect(0, 0, 32, 32);
-      // Borders along left and right edges
-      ctx.fillStyle = '#6b4d34';
-      ctx.fillRect(0, 0, 4, 32);
-      ctx.fillRect(28, 0, 4, 32);
-      ctx.fillStyle = '#8f6e4e';
-      ctx.fillRect(4, 0, 2, 32);
-      ctx.fillRect(26, 0, 2, 32);
-      // Small geometric diamond pattern in center
+      // Warm cream-gold outer & inner border stripes
+      ctx.fillStyle = '#cbb88d';
+      ctx.fillRect(0, 0, 3, 32);
+      ctx.fillRect(29, 0, 3, 32);
+      ctx.fillStyle = '#e8dab5';
+      ctx.fillRect(4, 0, 1.5, 32);
+      ctx.fillRect(26.5, 0, 1.5, 32);
+      // Subtle woven texture & center motif
       for (let y = 2; y < 32; y += 8) {
-        ctx.fillStyle = '#8a7962';
+        ctx.fillStyle = 'rgba(232, 218, 181, 0.25)';
         ctx.fillRect(15, y, 2, 2);
         ctx.fillRect(14, y + 1, 4, 1);
-        ctx.fillRect(10, y + 4, 2, 2);
-        ctx.fillRect(20, y + 4, 2, 2);
       }
     }, rx, ry);
   },
@@ -1003,561 +1001,297 @@ const PixelTextures = {
 
   charFace(skinHex, eyeHex, smileColor = '#8c3b2b', charKey = '', exprState = 'normal') {
     const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 128;
+    c.width = 256;
+    c.height = 256;
     const ctx = c.getContext('2d');
     const isBlink = exprState === 'blink';
     const isTalk = exprState === 'talk';
+    const isFemale = ['rachel', 'monica', 'phoebe'].includes(charKey);
 
-    // 1. Base Porcelain-Peach Mii Skin & Subtle Chin Shading
-    ctx.fillStyle = skinHex || (['ross', 'chandler', 'joey'].includes(charKey) ? '#f7c5a3' : '#fde5c8');
-    ctx.fillRect(0, 0, 128, 128);
-    const chinGrad = ctx.createLinearGradient(0, 92, 0, 128);
-    chinGrad.addColorStop(0, 'rgba(235, 175, 130, 0)');
-    chinGrad.addColorStop(1, 'rgba(220, 145, 102, 0.42)');
+    // 1. Clean Porcelain / Warm Natural Skin Base + Slimming Lateral Temple/Jaw Contour
+    const baseSkin = skinHex || (isFemale ? '#fde6cf' : (charKey === 'gunther' ? '#fbe4cc' : '#f7cdb2'));
+    ctx.fillStyle = baseSkin;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Subtle V-line cheek/temple contour shading on outer edges (enhances slender sculpted jaw!)
+    const leftShade = ctx.createLinearGradient(0, 0, 46, 0);
+    leftShade.addColorStop(0, 'rgba(185, 118, 86, 0.22)');
+    leftShade.addColorStop(1, 'rgba(185, 118, 86, 0)');
+    ctx.fillStyle = leftShade;
+    ctx.fillRect(0, 0, 46, 256);
+
+    const rightShade = ctx.createLinearGradient(256, 0, 210, 0);
+    rightShade.addColorStop(0, 'rgba(185, 118, 86, 0.22)');
+    rightShade.addColorStop(1, 'rgba(185, 118, 86, 0)');
+    ctx.fillStyle = rightShade;
+    ctx.fillRect(210, 0, 46, 256);
+
+    const chinGrad = ctx.createLinearGradient(0, 206, 0, 256);
+    chinGrad.addColorStop(0, 'rgba(205, 132, 96, 0)');
+    chinGrad.addColorStop(1, 'rgba(195, 122, 88, 0.24)');
     ctx.fillStyle = chinGrad;
-    ctx.fillRect(0, 92, 128, 36);
+    ctx.fillRect(0, 206, 256, 50);
 
-    // 2. Rosy Mii Cheek Blush Circles (Prominent on girls & Chandler!)
-    if (!['ross', 'joey'].includes(charKey)) {
-      [[24, 78], [104, 78]].forEach(([bx, by]) => {
-        const bGrad = ctx.createRadialGradient(bx, by, 2, bx, by, 18);
-        bGrad.addColorStop(0, 'rgba(244, 142, 116, 0.55)');
-        bGrad.addColorStop(1, 'rgba(244, 142, 116, 0)');
-        ctx.fillStyle = bGrad;
-        ctx.beginPath();
-        ctx.arc(bx, by, 18, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    }
+    // 2. Soft, High-Placed Cheekbone Glow (delicate & youthful — zero puffy jowl lines!)
+    const blushAlpha = isFemale ? 0.28 : 0.11;
+    [[64, 144], [192, 144]].forEach(([bx, by]) => {
+      const bGrad = ctx.createRadialGradient(bx, by, 2, bx, by, 28);
+      bGrad.addColorStop(0, `rgba(242, 132, 118, ${blushAlpha})`);
+      bGrad.addColorStop(1, 'rgba(242, 132, 118, 0)');
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.arc(bx, by, 28, 0, Math.PI * 2);
+      ctx.fill();
+    });
 
-    // Helper for Mii Eyes (supports open eyes & closed blinking eyes!)
-    const drawMiiEye = (cx, cy, irisColor, hasLashes, isLeft, hasCrease) => {
-      if (hasCrease) {
-        ctx.strokeStyle = 'rgba(195, 135, 100, 0.65)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(cx, cy + (isBlink ? 4 : 2), 14, Math.PI * 1.15, Math.PI * 1.85);
-        ctx.stroke();
-      }
+    // Subtle soft shadow right beneath the 3D sculpted nose tip (no heavy black 2D nose lines!)
+    const noseShadow = ctx.createRadialGradient(128, 152, 1, 128, 152, 14);
+    noseShadow.addColorStop(0, 'rgba(175, 108, 78, 0.24)');
+    noseShadow.addColorStop(1, 'rgba(175, 108, 78, 0)');
+    ctx.fillStyle = noseShadow;
+    ctx.beginPath();
+    ctx.ellipse(128, 152, 13, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Helper for Crisp High-Res Expressive Eyes (natural balanced spacing: cx = 92 & 164)
+    const drawCleanEye = (cx, cy, irisColor, hasLashes, isLeft) => {
+      // Soft upper eyelid fold
+      ctx.strokeStyle = 'rgba(168, 108, 82, 0.42)';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(cx, cy + (isBlink ? 5 : 1), 21, Math.PI * 1.16, Math.PI * 1.84);
+      ctx.stroke();
 
       if (isBlink) {
-        // Gentle closed eyelid curve + downward lashes!
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 3.8;
+        ctx.strokeStyle = '#1f1512';
+        ctx.lineWidth = 4.6;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(cx - 12, cy + 1);
-        ctx.quadraticCurveTo(cx, cy + 7, cx + 12, cy + 1);
+        ctx.moveTo(cx - 19, cy + 2);
+        ctx.quadraticCurveTo(cx, cy + 10, cx + 19, cy + 2);
         ctx.stroke();
-
         if (hasLashes) {
           const dir = isLeft ? -1 : 1;
-          ctx.lineWidth = 2.6;
-          [
-            [cx + dir * 9, cy + 2, cx + dir * 14, cy + 5],
-            [cx + dir * 5, cy + 4, cx + dir * 8, cy + 8]
-          ].forEach(([x1, y1, x2, y2]) => {
-            ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
-          });
+          ctx.lineWidth = 3.0;
+          ctx.beginPath();
+          ctx.moveTo(cx + dir * 15, cy + 3);
+          ctx.lineTo(cx + dir * 23, cy + 7);
+          ctx.stroke();
         }
         return;
       }
 
-      // White sclera
+      // Almond sclera
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 13, 8.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, 19.5, 13.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Colored Iris
+      // Rich layered iris
       ctx.fillStyle = irisColor;
       ctx.beginPath();
-      ctx.arc(cx, cy, 6.8, 0, Math.PI * 2);
+      ctx.arc(cx, cy + 0.5, 11.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Black Pupil
-      ctx.fillStyle = '#111111';
+      // Subtle dark limbal ring
+      ctx.strokeStyle = 'rgba(20, 15, 12, 0.35)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
+      ctx.arc(cx, cy + 0.5, 11.0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Deep pupil
+      ctx.fillStyle = '#14100e';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 0.5, 5.6, 0, Math.PI * 2);
       ctx.fill();
 
-      // White Catchlight
+      // Dual crisp catchlights (lively Nendoroid/miniature sparkle!)
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(cx - 2.2, cy - 2.2, 1.7, 0, Math.PI * 2);
+      ctx.arc(cx - 3.8, cy - 3.6, 3.1, 0, Math.PI * 2);
+      ctx.arc(cx + 3.6, cy + 3.8, 1.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bold Mii Upper Eyeliner
-      ctx.strokeStyle = '#111111';
-      ctx.lineWidth = 3.6;
+      // Refined upper lash-line arch
+      ctx.strokeStyle = '#1c1310';
+      ctx.lineWidth = hasLashes ? 5.0 : 4.2;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(cx, cy + 2.5, 13.2, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.arc(cx, cy + 4.5, 20.2, Math.PI * 1.11, Math.PI * 1.89);
       ctx.stroke();
 
-      // Lower subtle lid line
-      ctx.strokeStyle = 'rgba(40, 25, 18, 0.55)';
-      ctx.lineWidth = 1.6;
+      // Subtle lower lash-line whisper
+      ctx.strokeStyle = 'rgba(65, 40, 30, 0.35)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(cx, cy - 2.5, 12.5, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.arc(cx, cy - 4.0, 19.0, Math.PI * 0.20, Math.PI * 0.80);
       ctx.stroke();
 
-      // 3 Outer Eyelashes (for Monica, Phoebe, Rachel, Joey)
+      // Delicate tapered outer eyelashes for female characters
       if (hasLashes) {
         const dir = isLeft ? -1 : 1;
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 2.8;
-        [
-          [cx + dir * 10, cy - 4, cx + dir * 15, cy - 8],
-          [cx + dir * 12, cy - 1, cx + dir * 17, cy - 3],
-          [cx + dir * 11, cy + 2, cx + dir * 16, cy + 3]
-        ].forEach(([x1, y1, x2, y2]) => {
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        });
+        ctx.strokeStyle = '#1c1310';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(cx + dir * 16, cy - 4);
+        ctx.quadraticCurveTo(cx + dir * 21, cy - 7, cx + dir * 25, cy - 11);
+        ctx.moveTo(cx + dir * 18, cy + 0);
+        ctx.quadraticCurveTo(cx + dir * 22, cy - 1, cx + dir * 25, cy - 3);
+        ctx.stroke();
       }
     };
 
-    // Helper for Animated Talking Open Mouth (keeps each character's lip color!)
-    const drawTalkingMouth = (cy, lipStrokeColor, width = 18, height = 9.5) => {
-      // Dark mouth interior
-      ctx.fillStyle = '#3b1212';
+    const drawBrows = (color, thickness, archLift = 0, tiltInner = 0) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = thickness;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.ellipse(64, cy, width, height, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Pink tongue at bottom of mouth
-      ctx.fillStyle = '#e06363';
+      ctx.moveTo(68, 82);
+      ctx.quadraticCurveTo(90, 70 - archLift, 110, 79 + tiltInner);
+      ctx.moveTo(188, 82);
+      ctx.quadraticCurveTo(166, 70 - archLift, 146, 79 + tiltInner);
+      ctx.stroke();
+    };
+
+    const drawTalkingMouth = (cy, lipColor, w = 24, h = 13) => {
+      ctx.fillStyle = '#4a1818';
       ctx.beginPath();
-      ctx.ellipse(64, cy + height * 0.45, width * 0.58, height * 0.42, 0, 0, Math.PI);
+      ctx.ellipse(128, cy, w, h, 0, 0, Math.PI * 2);
       ctx.fill();
-      // White upper teeth row
+
+      ctx.fillStyle = '#e56b6f';
+      ctx.beginPath();
+      ctx.ellipse(128, cy + h * 0.42, w * 0.56, h * 0.42, 0, 0, Math.PI);
+      ctx.fill();
+
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.ellipse(64, cy - height * 0.48, width * 0.78, height * 0.34, 0, 0, Math.PI);
+      ctx.ellipse(128, cy - h * 0.50, w * 0.74, h * 0.32, 0, 0, Math.PI);
       ctx.fill();
-      // Lip outline
-      ctx.strokeStyle = lipStrokeColor;
-      ctx.lineWidth = 3.4;
+
+      ctx.strokeStyle = lipColor;
+      ctx.lineWidth = isFemale ? 4.2 : 3.2;
       ctx.beginPath();
-      ctx.ellipse(64, cy, width, height, 0, 0, Math.PI * 2);
+      ctx.ellipse(128, cy, w, h, 0, 0, Math.PI * 2);
       ctx.stroke();
     };
 
-    if (charKey === 'monica') {
-      // MONICA Mii: Arched black brows, bright blue lashed eyes, double-bridge nose + dimple lines, bold crimson lipstick smile!
-      drawMiiEye(39, 54, '#1868d6', true, true, false);
-      drawMiiEye(89, 54, '#1868d6', true, false, false);
-
-      // Arched black eyebrows
-      ctx.strokeStyle = '#141416';
-      ctx.lineWidth = 3.8;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(24, 42);
-      ctx.quadraticCurveTo(38, 34, 52, 43);
-      ctx.moveTo(104, 42);
-      ctx.quadraticCurveTo(90, 34, 76, 43);
-      ctx.stroke();
-
-      // Monica's Nose (double vertical bridge + nostrils + side dimple ticks)
-      ctx.strokeStyle = '#181412';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(61, 56); ctx.lineTo(60, 75); ctx.lineTo(56, 80);
-      ctx.moveTo(67, 56); ctx.lineTo(68, 75); ctx.lineTo(72, 80);
-      ctx.moveTo(58, 80); ctx.lineTo(70, 80);
-      ctx.stroke();
-      // Subtle nose-side laugh ticks
-      ctx.strokeStyle = 'rgba(185, 120, 90, 0.75)';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(54, 74); ctx.lineTo(47, 79);
-      ctx.moveTo(74, 74); ctx.lineTo(81, 79);
-      ctx.stroke();
-
-      // Bold Crimson Lipstick Smile with White Teeth (or Open Talking Mouth!)
+    const drawFemaleSmile = (cy, lipFill, lipLine) => {
       if (isTalk) {
-        drawTalkingMouth(97, '#991b1b', 18, 9.5);
-      } else {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(44, 92);
-        ctx.quadraticCurveTo(64, 108, 84, 92);
-        ctx.quadraticCurveTo(64, 94, 44, 92);
-        ctx.fill();
-        ctx.strokeStyle = '#991b1b';
-        ctx.lineWidth = 4.2;
-        ctx.beginPath();
-        ctx.moveTo(44, 92);
-        ctx.quadraticCurveTo(64, 108, 84, 92);
-        ctx.quadraticCurveTo(64, 93, 44, 92);
-        ctx.stroke();
+        drawTalkingMouth(cy + 3, lipLine, 22, 12.5);
+        return;
       }
-
-    } else if (charKey === 'phoebe') {
-      // PHOEBE Mii: Golden-brown soft brows, sky-blue lashed eyes with eyelid crease, diagonal cheek laugh lines, coral-red open smile!
-      drawMiiEye(39, 54, '#3c84d8', true, true, true);
-      drawMiiEye(89, 54, '#3c84d8', true, false, true);
-
-      // Warm golden-brown curved eyebrows
-      ctx.strokeStyle = '#7c5424';
-      ctx.lineWidth = 3.8;
-      ctx.lineCap = 'round';
+      // Soft tinted upper & lower lip fullness + delicate white tooth smile
+      ctx.fillStyle = lipFill;
       ctx.beginPath();
-      ctx.moveTo(25, 39);
-      ctx.quadraticCurveTo(39, 34, 52, 39);
-      ctx.moveTo(103, 39);
-      ctx.quadraticCurveTo(89, 34, 76, 39);
-      ctx.stroke();
-
-      // Diagonal upper-cheek laugh lines from nose bridge
-      ctx.strokeStyle = 'rgba(195, 130, 96, 0.8)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(55, 62); ctx.lineTo(42, 74);
-      ctx.moveTo(73, 62); ctx.lineTo(86, 74);
-      ctx.stroke();
-
-      // Phoebe's Nose
-      ctx.strokeStyle = '#181412';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(60, 62); ctx.lineTo(60, 74);
-      ctx.moveTo(68, 62); ctx.lineTo(68, 74);
-      ctx.moveTo(56, 75);
-      ctx.quadraticCurveTo(64, 82, 72, 75);
-      ctx.stroke();
-
-      // Coral-Pink Smile with White Teeth (or Open Talking/Singing Mouth!)
-      if (isTalk) {
-        drawTalkingMouth(97, '#e04842', 18, 9.8);
-      } else {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(44, 92);
-        ctx.quadraticCurveTo(64, 108, 84, 92);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#e04842';
-        ctx.lineWidth = 4.2;
-        ctx.beginPath();
-        ctx.moveTo(44, 92);
-        ctx.quadraticCurveTo(64, 108, 84, 92);
-        ctx.stroke();
-        ctx.strokeStyle = '#9e2420';
-        ctx.lineWidth = 3.0;
-        ctx.beginPath();
-        ctx.moveTo(43, 92);
-        ctx.quadraticCurveTo(64, 94, 85, 92);
-        ctx.stroke();
-      }
-
-    } else if (charKey === 'rachel') {
-      // RACHEL Mii: Honey-brown angled brows, teal-blue lashed eyes, J-curve nose, curved cheek contour arcs, dark-lined white smile!
-      drawMiiEye(40, 54, '#1c6b8c', true, true, false);
-      drawMiiEye(88, 54, '#1c6b8c', true, false, false);
-
-      // Angled warm-brown eyebrows
-      ctx.strokeStyle = '#825422';
-      ctx.lineWidth = 3.6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(25, 41);
-      ctx.quadraticCurveTo(38, 35, 53, 42);
-      ctx.moveTo(103, 41);
-      ctx.quadraticCurveTo(90, 35, 75, 42);
-      ctx.stroke();
-
-      // Rachel's J-hook Nose with soft side shadow
-      ctx.fillStyle = 'rgba(215, 150, 110, 0.45)';
-      ctx.beginPath();
-      ctx.arc(65, 74, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#181412';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(62, 57);
-      ctx.lineTo(58, 73);
-      ctx.quadraticCurveTo(57, 80, 66, 79);
-      ctx.stroke();
-
-      // Curved Cheek Contour Lines framing the blush (Signature in Rachel's Mii!)
-      ctx.strokeStyle = 'rgba(195, 130, 96, 0.78)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(14, 71);
-      ctx.quadraticCurveTo(28, 76, 30, 96);
-      ctx.moveTo(114, 71);
-      ctx.quadraticCurveTo(100, 76, 98, 96);
-      ctx.stroke();
-
-      // Sleek Dark-Lined White Smile (or Open Talking Mouth!)
-      if (isTalk) {
-        drawTalkingMouth(96, '#181412', 16.5, 8.8);
-      } else {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(47, 92);
-        ctx.quadraticCurveTo(64, 104, 81, 92);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#181412';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(47, 92);
-        ctx.quadraticCurveTo(64, 104, 81, 92);
-        ctx.closePath();
-        ctx.stroke();
-      }
-
-    } else if (charKey === 'ross') {
-      // ROSS Mii (5/7): Droopy puppy-dog olive-green eyes, orange under-eye bags, grey-brown 5-o'clock stubble beard, long nose + philtrum dot, flat melancholy mouth!
-      // 1. Grey-brown 5-o'clock stubble shadow across lower jaw & around mouth
-      ctx.fillStyle = 'rgba(138, 108, 92, 0.36)';
-      ctx.beginPath();
-      ctx.moveTo(8, 72);
-      ctx.quadraticCurveTo(14, 124, 64, 126);
-      ctx.quadraticCurveTo(114, 124, 120, 72);
-      ctx.quadraticCurveTo(96, 86, 86, 82);
-      ctx.quadraticCurveTo(64, 72, 42, 82);
-      ctx.quadraticCurveTo(32, 86, 8, 72);
-      ctx.fill();
-      // Lighter skin cutout immediately around lips inside the stubble arch
-      ctx.fillStyle = '#f3b996';
-      ctx.beginPath();
-      ctx.ellipse(64, 98, 23, 14, 0, 0, Math.PI * 2);
+      ctx.moveTo(101, cy);
+      ctx.quadraticCurveTo(116, cy - 6, 128, cy - 3);
+      ctx.quadraticCurveTo(140, cy - 6, 155, cy);
+      ctx.quadraticCurveTo(128, cy + 17, 101, cy);
       ctx.fill();
 
-      // 2. Droopy olive-green puppy-dog eyes
-      drawMiiEye(41, 49, '#5e6b38', false, true, false);
-      drawMiiEye(87, 49, '#5e6b38', false, false, false);
-
-      // 3. Signature warm-orange diagonal under-eye bags / creases!
-      ctx.strokeStyle = 'rgba(236, 156, 72, 0.85)';
-      ctx.lineWidth = 4.2;
-      ctx.lineCap = 'round';
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(35, 60); ctx.lineTo(54, 53);
-      ctx.moveTo(93, 60); ctx.lineTo(74, 53);
-      ctx.stroke();
-
-      // 4. Sad/flat thick black eyebrows
-      ctx.strokeStyle = '#111111';
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(25, 39); ctx.quadraticCurveTo(40, 36, 54, 39);
-      ctx.moveTo(103, 39); ctx.quadraticCurveTo(88, 36, 74, 39);
-      ctx.stroke();
-
-      // 5. Long prominent nose with bulbous tip & philtrum dot underneath!
-      ctx.fillStyle = 'rgba(232, 152, 118, 0.55)';
-      ctx.beginPath();
-      ctx.arc(64, 78, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#111111';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(58, 56);
-      ctx.lineTo(57, 74);
-      ctx.lineTo(52, 81);
-      ctx.quadraticCurveTo(64, 89, 76, 81);
-      ctx.lineTo(70, 73);
-      ctx.stroke();
-      // Philtrum dot right under nose tip
-      ctx.fillStyle = '#111111';
-      ctx.beginPath();
-      ctx.arc(64, 88, 2.3, 0, Math.PI * 2);
+      ctx.moveTo(106, cy + 1);
+      ctx.quadraticCurveTo(128, cy + 10, 150, cy + 1);
+      ctx.quadraticCurveTo(128, cy + 3, 106, cy + 1);
       ctx.fill();
 
-      // 6. Flat closed mouth with upturned corner ticks (or Open Talking Mouth!) + chin crease line
-      if (isTalk) {
-        drawTalkingMouth(97, '#111111', 15.5, 7.5);
-      } else {
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(46, 97);
-        ctx.quadraticCurveTo(64, 100, 82, 97);
-        ctx.moveTo(45, 95); ctx.lineTo(47, 99);
-        ctx.moveTo(83, 95); ctx.lineTo(81, 99);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = '#111111';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(57, 108); ctx.lineTo(71, 108);
-      ctx.stroke();
-
-    } else if (charKey === 'chandler') {
-      // CHANDLER Mii (6/7): Rectangular grey glasses, blue eyes, warm orange under-eye bags, U-bulb nose, open awkward grin, double-chin curve!
-      drawMiiEye(41, 54, '#1b4f82', false, true, false);
-      drawMiiEye(87, 54, '#1b4f82', false, false, false);
-
-      // Warm orange under-eye bags inside the glasses
-      ctx.strokeStyle = 'rgba(238, 166, 90, 0.72)';
-      ctx.lineWidth = 3.4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(35, 63); ctx.quadraticCurveTo(44, 65, 53, 59);
-      ctx.moveTo(93, 63); ctx.quadraticCurveTo(84, 65, 75, 59);
-      ctx.stroke();
-
-      // Medium-brown eyebrows right above the glasses frames
-      ctx.strokeStyle = '#422614';
-      ctx.lineWidth = 4.2;
-      ctx.beginPath();
-      ctx.moveTo(24, 41); ctx.quadraticCurveTo(38, 38, 54, 43);
-      ctx.moveTo(104, 41); ctx.quadraticCurveTo(90, 38, 74, 43);
-      ctx.stroke();
-
-      // Iconic Grey Rectangular Glasses Frames (rounded rectangles + nose bridge)
-      ctx.strokeStyle = '#6c6e6b';
-      ctx.lineWidth = 3.4;
-      ctx.beginPath();
-      ctx.roundRect(22, 44, 36, 21, 7);
-      ctx.roundRect(70, 44, 36, 21, 7);
-      ctx.moveTo(58, 53);
-      ctx.quadraticCurveTo(64, 50, 70, 53);
-      ctx.stroke();
-
-      // Rounded U-hook nose
-      ctx.fillStyle = 'rgba(225, 152, 115, 0.45)';
-      ctx.beginPath();
-      ctx.arc(64, 73, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#181412';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(56, 73);
-      ctx.quadraticCurveTo(64, 83, 72, 73);
-      ctx.stroke();
-
-      // Awkward open mouth with white upper teeth & dark lower mouth interior (opens wider when talking!)
-      if (isTalk) {
-        drawTalkingMouth(92, '#111111', 17.5, 9.5);
-      } else {
-        ctx.fillStyle = '#111111';
-        ctx.beginPath();
-        ctx.moveTo(47, 89);
-        ctx.quadraticCurveTo(64, 83, 81, 89);
-        ctx.quadraticCurveTo(64, 100, 47, 89);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(50, 89);
-        ctx.quadraticCurveTo(64, 85, 78, 89);
-        ctx.quadraticCurveTo(64, 91, 50, 89);
-        ctx.fill();
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.moveTo(47, 89);
-        ctx.quadraticCurveTo(64, 83, 81, 89);
-        ctx.quadraticCurveTo(64, 100, 47, 89);
-        ctx.stroke();
-      }
-
-      // Signature Double-Chin / Soft Chin Crease Arc underneath mouth!
-      ctx.strokeStyle = 'rgba(198, 128, 96, 0.82)';
+      ctx.strokeStyle = lipLine;
       ctx.lineWidth = 3.0;
-      ctx.beginPath();
-      ctx.moveTo(46, 106);
-      ctx.quadraticCurveTo(64, 114, 82, 106);
-      ctx.stroke();
-
-    } else if (charKey === 'joey') {
-      // JOEY Mii (7/7): Thick angled dark brows, warm hazel-brown eyes with lashes, cheek contour arcs, "How you doin'?" lopsided smirk, chin beauty mark!
-      drawMiiEye(41, 54, '#543d1c', true, true, false);
-      drawMiiEye(87, 54, '#543d1c', true, false, false);
-
-      // Thick expressive dark-charcoal eyebrows angled toward center
-      ctx.strokeStyle = '#282220';
-      ctx.lineWidth = 5.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(22, 41); ctx.lineTo(36, 39); ctx.lineTo(55, 44);
-      ctx.moveTo(106, 41); ctx.lineTo(92, 39); ctx.lineTo(73, 44);
+      ctx.moveTo(100, cy);
+      ctx.quadraticCurveTo(128, cy + 13, 156, cy);
       ctx.stroke();
+    };
 
-      // Double-bridge triangular nose with nostrils
-      ctx.strokeStyle = '#141210';
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(60, 52); ctx.lineTo(58, 72); ctx.lineTo(54, 77);
-      ctx.moveTo(68, 52); ctx.lineTo(70, 72); ctx.lineTo(74, 77);
-      ctx.stroke();
-      ctx.fillStyle = '#141210';
-      ctx.beginPath();
-      ctx.arc(59, 76, 1.8, 0, Math.PI * 2);
-      ctx.arc(69, 76, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Outer Cheek Dimple / Contour Arcs
-      ctx.strokeStyle = 'rgba(192, 122, 92, 0.78)';
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(15, 65);
-      ctx.quadraticCurveTo(19, 76, 29, 81);
-      ctx.moveTo(113, 65);
-      ctx.quadraticCurveTo(109, 76, 99, 81);
-      ctx.stroke();
-
-      // Signature Lopsided "How you doin'?" One-Sided Smirk (or Open Talking Smirk!)
+    if (charKey === 'rachel') {
+      drawCleanEye(92, 110, '#297a99', true, true);
+      drawCleanEye(164, 110, '#297a99', true, false);
+      drawBrows('#875827', 5.2, 5, 1);
+      drawFemaleSmile(182, 'rgba(222, 104, 112, 0.72)', '#b34650');
+    } else if (charKey === 'monica') {
+      drawCleanEye(92, 110, '#1e62c4', true, true);
+      drawCleanEye(164, 110, '#1e62c4', true, false);
+      drawBrows('#1d1718', 5.6, 7, 0);
+      drawFemaleSmile(182, 'rgba(196, 56, 68, 0.82)', '#962430');
+    } else if (charKey === 'phoebe') {
+      drawCleanEye(92, 110, '#3f88d6', true, true);
+      drawCleanEye(164, 110, '#3f88d6', true, false);
+      drawBrows('#9c7234', 5.0, 6, -1);
+      drawFemaleSmile(182, 'rgba(232, 98, 90, 0.76)', '#be423b');
+    } else if (charKey === 'joey') {
+      drawCleanEye(92, 110, '#4a2e16', false, true);
+      drawCleanEye(164, 110, '#4a2e16', false, false);
+      drawBrows('#221b19', 7.2, 2, 3);
       if (isTalk) {
-        drawTalkingMouth(92, '#141210', 16.5, 8.5);
+        drawTalkingMouth(184, '#6e352c', 23, 12);
       } else {
-        ctx.strokeStyle = '#141210';
+        // Charming clean "How you doin'?" asymmetrical smirk
+        ctx.strokeStyle = '#5c2c24';
+        ctx.lineWidth = 4.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(102, 184);
+        ctx.quadraticCurveTo(128, 188, 156, 176);
+        ctx.stroke();
+      }
+    } else if (charKey === 'chandler') {
+      drawCleanEye(92, 110, '#265fa0', false, true);
+      drawCleanEye(164, 110, '#265fa0', false, false);
+      drawBrows('#52321c', 6.2, 4, 1);
+      if (isTalk) {
+        drawTalkingMouth(184, '#6e362e', 24, 12.5);
+      } else {
+        // Witty upbeat grin with clean upper teeth
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(103, 181);
+        ctx.quadraticCurveTo(128, 195, 153, 181);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#632f27';
         ctx.lineWidth = 3.8;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(46, 91);
-        ctx.lineTo(68, 91);
-        ctx.quadraticCurveTo(79, 91, 86, 84);
+        ctx.moveTo(102, 181);
+        ctx.quadraticCurveTo(128, 195, 154, 181);
+        ctx.closePath();
         ctx.stroke();
       }
-
-      // Chin beauty mark / mole at the very bottom center of chin!
-      ctx.fillStyle = '#141210';
-      ctx.beginPath();
-      ctx.arc(63, 114, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-
-    } else {
-      // Default Mii Face for Gunther
-      drawMiiEye(40, 54, eyeHex || '#2c1e16', false, true, false);
-      drawMiiEye(88, 54, eyeHex || '#2c1e16', false, false, false);
-
-      ctx.strokeStyle = '#2b1b10';
-      ctx.lineWidth = 4.0;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(26, 40); ctx.quadraticCurveTo(40, 35, 52, 41);
-      ctx.moveTo(102, 40); ctx.quadraticCurveTo(88, 35, 76, 41);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#241810';
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.moveTo(64, 57); ctx.lineTo(61, 74); ctx.lineTo(68, 76);
-      ctx.stroke();
-
+    } else if (charKey === 'ross') {
+      drawCleanEye(92, 110, '#3b2415', false, true);
+      drawCleanEye(164, 110, '#3b2415', false, false);
+      // Expressive slightly earnest/worried brows
+      drawBrows('#181414', 6.8, 1, -3);
       if (isTalk) {
-        drawTalkingMouth(96, smileColor || '#7a2e22', 16, 8.5);
+        drawTalkingMouth(184, '#663129', 22, 12);
       } else {
-        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#5c2c24';
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(46, 92);
-        ctx.quadraticCurveTo(64, 105, 82, 92);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = smileColor || '#7a2e22';
-        ctx.lineWidth = 3.2;
+        ctx.moveTo(104, 184);
+        ctx.quadraticCurveTo(128, 191, 152, 183);
+        ctx.stroke();
+      }
+    } else {
+      // Gunther
+      drawCleanEye(92, 110, '#3b75b0', false, true);
+      drawCleanEye(164, 110, '#3b75b0', false, false);
+      drawBrows('#bfa048', 5.6, 3, 0);
+      if (isTalk) {
+        drawTalkingMouth(184, smileColor || '#7a2e22', 21, 11);
+      } else {
+        ctx.strokeStyle = '#6e352c';
+        ctx.lineWidth = 4.0;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(106, 183);
+        ctx.quadraticCurveTo(128, 191, 150, 183);
         ctx.stroke();
       }
     }
@@ -1576,11 +1310,91 @@ const _cylGeoCache = new Map();
 const _sphereGeoCache = new Map();
 const _matCache = new Map();
 
+function createBeveledBoxGeo(w, h, d) {
+  const minDim = Math.min(w, h, d);
+  if (minDim < 0.09) {
+    return new THREE.BoxGeometry(w, h, d);
+  }
+
+  const geo = new THREE.BoxGeometry(w, h, d, 3, 3, 3);
+  const b = Math.min(0.032, minDim * 0.11);
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  const hd = d * 0.5;
+  const inset = b * 0.42;
+
+  const pos = geo.attributes.position;
+  const norm = geo.attributes.normal;
+  const uv = geo.attributes.uv;
+
+  const snapCoord = (v, half, bevel) => {
+    const av = Math.abs(v);
+    if (Math.abs(av - half) < 1e-4) return v;
+    return Math.sign(v) * Math.max(0, half - bevel);
+  };
+
+  const remapUV = (u0, newCoord, half, flip) => {
+    if (half < 1e-5) return u0;
+    const t = (newCoord / (half * 2)) + 0.5;
+    return flip ? (1 - t) : t;
+  };
+
+  for (let i = 0; i < pos.count; i++) {
+    const ox = pos.getX(i);
+    const oy = pos.getY(i);
+    const oz = pos.getZ(i);
+    const fnx = norm.getX(i);
+    const fny = norm.getY(i);
+    const fnz = norm.getZ(i);
+
+    let nx = snapCoord(ox, hw, b);
+    let ny = snapCoord(oy, hh, b);
+    let nz = snapCoord(oz, hd, b);
+
+    const onEdgeX = Math.abs(Math.abs(ox) - hw) < 1e-4;
+    const onEdgeY = Math.abs(Math.abs(oy) - hh) < 1e-4;
+    const onEdgeZ = Math.abs(Math.abs(oz) - hd) < 1e-4;
+
+    let tiltX = fnx;
+    let tiltY = fny;
+    let tiltZ = fnz;
+
+    if (Math.abs(fnx) > 0.5) {
+      if (onEdgeY || onEdgeZ) {
+        nx -= Math.sign(nx) * inset;
+        if (onEdgeY) { ny -= Math.sign(ny) * inset * 0.35; tiltY += Math.sign(oy) * 0.34; }
+        if (onEdgeZ) { nz -= Math.sign(nz) * inset * 0.35; tiltZ += Math.sign(oz) * 0.34; }
+      }
+      uv.setXY(i, remapUV(uv.getX(i), nz, hd, fnx > 0), remapUV(uv.getY(i), ny, hh, false));
+    } else if (Math.abs(fny) > 0.5) {
+      if (onEdgeX || onEdgeZ) {
+        ny -= Math.sign(ny) * inset;
+        if (onEdgeX) { nx -= Math.sign(nx) * inset * 0.35; tiltX += Math.sign(ox) * 0.34; }
+        if (onEdgeZ) { nz -= Math.sign(nz) * inset * 0.35; tiltZ += Math.sign(oz) * 0.34; }
+      }
+      uv.setXY(i, remapUV(uv.getX(i), nx, hw, false), remapUV(uv.getY(i), nz, hd, fny > 0));
+    } else {
+      if (onEdgeX || onEdgeY) {
+        nz -= Math.sign(nz) * inset;
+        if (onEdgeX) { nx -= Math.sign(nx) * inset * 0.35; tiltX += Math.sign(ox) * 0.34; }
+        if (onEdgeY) { ny -= Math.sign(ny) * inset * 0.35; tiltY += Math.sign(oy) * 0.34; }
+      }
+      uv.setXY(i, remapUV(uv.getX(i), nx, hw, fnz < 0), remapUV(uv.getY(i), ny, hh, false));
+    }
+
+    pos.setXYZ(i, nx, ny, nz);
+    const nLen = Math.hypot(tiltX, tiltY, tiltZ) || 1;
+    norm.setXYZ(i, tiltX / nLen, tiltY / nLen, tiltZ / nLen);
+  }
+
+  return geo;
+}
+
 function getCachedBoxGeo(w, h, d) {
   const key = `${w}_${h}_${d}`;
   let geo = _boxGeoCache.get(key);
   if (!geo) {
-    geo = new THREE.BoxGeometry(w, h, d);
+    geo = createBeveledBoxGeo(w, h, d);
     _boxGeoCache.set(key, geo);
   }
   return geo;
@@ -1613,7 +1427,7 @@ function mat(colorHex = 0xffffff, opts = {}) {
     colorHex = 0xffffff;
   }
   const safeColor = colorHex ?? 0xffffff;
-  const useGrain = opts.grain === true && !opts.map;
+  const useGrain = (opts.grain === true || (opts.grain !== false && opts.variance !== undefined)) && !opts.map;
   // Cache pure non-emissive, non-transparent materials to cut WebGL shader program switches
   const canCache = !opts.emissive && !opts.transparent && opts.opacity === undefined;
   let cacheKey = '';

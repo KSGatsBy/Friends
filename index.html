@@ -6,8 +6,8 @@
   <title>Central Perk · 3D 等轴测体素老友记微缩岛</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="apple-touch-icon" href="assets/favicon.svg">
-  <link rel="stylesheet" href="css/utilities.css?v=20261123_v5">
-  <link rel="stylesheet" href="styles.css?v=20261123_v5">
+  <link rel="stylesheet" href="css/utilities.css?v=20261214_v7">
+  <link rel="stylesheet" href="styles.css?v=20261214_v7">
   <!-- Local Offline-First Three.js r128 & OrbitControls -->
   <script src="vendor/three.min.js"></script>
   <script src="vendor/OrbitControls.js"></script>
@@ -40,72 +40,99 @@
     <!-- 3D Character Name Tags & Activity Status Layer -->
     <div id="labels-layer" class="labels-layer"></div>
 
+    <!-- Floating 3D Interactive Prop Hover Tooltip -->
+    <div id="prop-hover-tip" class="prop-hover-tip hidden" aria-hidden="true"></div>
+
     <!-- ==================== TOP LEFT BRAND & LIVE TICKER ==================== -->
     <div class="hud-top-left">
       <div class="hud-brand-row">
         <div class="brand-badge" id="brand-badge">
           <span class="brand-dot" id="brand-dot"></span>
           <span class="brand-title" id="brand-title">CENTRAL PERK</span>
+          <span class="friends-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <span class="brand-sub" id="brand-sub">ISOMETRIC VOXEL</span>
         </div>
-        <button class="scene-switch-btn" id="scene-switch-btn" title="一键旋转切换 3D 场景：Central Perk 咖啡馆 ↔ 4楼双公寓 (Joey 19号 & Monica 20号) · 快捷键: S / Tab / 数字键1·2">
+        <button class="scene-switch-btn" id="scene-switch-btn" data-tip="快捷键 S / Tab 一键旋转切换双场景" data-tip-pos="bottom">
           <span class="scene-switch-icon" id="scene-switch-icon">🏢</span>
           <span class="scene-switch-text" id="scene-switch-text">去 4楼双公寓</span>
-          <kbd class="scene-switch-kbd" title="快捷键: 按 S 或 Tab 随时切换场景">S</kbd>
+          <kbd class="scene-switch-kbd">S</kbd>
         </button>
       </div>
-      <div class="chat-ticker" id="chat-ticker" title="点击查看当前对话详情与查词">
+      <div class="chat-ticker" id="chat-ticker" title="点击展开台词上下文与点词发音查词">
         <span class="ticker-tag" id="ticker-speaker">Ross</span>
         <span class="ticker-line" id="ticker-text">"We were on a break!"</span>
+        <span class="ticker-hint">查词 ▸</span>
       </div>
     </div>
 
-    <!-- ==================== TOP RIGHT CONTROLS ==================== -->
-    <div class="controls">
-      <button class="ctrl-btn" id="sound-toggle" title="开启/静音 场景环境音乐、角色英文配音与微缩交互音效">
-        <span class="ctrl-icon" id="sound-icon">🔊</span>
-      </button>
-      <button class="ctrl-btn" id="tour-btn" title="电影级运镜导览 (360°微缩环绕 / Central Perk经典漫游 / 4楼双公寓穿梭)">
-        <span class="ctrl-icon" id="tour-icon">🎬</span>
-      </button>
-      <button class="ctrl-btn" id="record-btn" title="录屏记录 (一键录制60FPS超清视频分享至社交媒体)">
-        <span class="ctrl-icon" id="record-icon">⏺️</span>
-      </button>
-      <button class="ctrl-btn" id="clean-screen-btn" title="清屏沉浸模式 (隐藏全部UI纯享3D微缩，快捷键 H)">
-        <span class="ctrl-icon" id="clean-screen-icon">🔲</span>
-      </button>
-      <button class="ctrl-btn" id="polaroid-btn" title="拍立得打卡：拍摄当前唯美 3D 微缩瞬间并导出拍立得卡片">
-        <span class="ctrl-icon" id="polaroid-icon">📸</span>
-      </button>
-      <button class="ctrl-btn" id="pixel-toggle" title="切换像素颗粒感 (精细体素 / 8-Bit 复古像素)">
-        <span class="ctrl-icon" id="pixel-icon">👾</span>
-      </button>
-      <button class="ctrl-btn" id="time-toggle" title="切换氛围背景 (微缩纯白画布 / 暖阳午后 / 黄昏 / 深夜暖灯)">
-        <span class="ctrl-icon" id="time-icon">🎨</span>
-      </button>
-      <button class="ctrl-btn" id="ref-btn" title="对比实物微缩模型照片">
-        <span class="ctrl-icon">🖼️</span>
-      </button>
-      <button class="ctrl-btn" id="search-btn" title="搜索台词 (支持季/集筛选)">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-        </svg>
-      </button>
-      <button class="ctrl-btn" id="vocab-btn" title="我的生词本">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-        </svg>
-        <span id="vocab-badge" class="vocab-badge hidden">0</span>
-      </button>
+    <!-- ==================== TOP RIGHT GROUPED CAPSULE CONTROLS ==================== -->
+    <div class="controls" role="toolbar" aria-label="场景与创作工具栏">
+      <!-- Group 1: Social Media & Snapshot Creation -->
+      <div class="ctrl-group ctrl-group-accent">
+        <button class="ctrl-btn ctrl-btn-wide" id="tour-btn" data-tip="电影运镜漫游与 60FPS 录屏 (R)" data-tip-pos="bottom">
+          <span class="ctrl-icon" id="tour-icon">🎬</span>
+          <span class="ctrl-label">运镜录屏</span>
+        </button>
+        <span class="ctrl-sep"></span>
+        <button class="ctrl-btn" id="polaroid-btn" data-tip="拍摄复古拍立得纪念卡" data-tip-pos="bottom">
+          <span class="ctrl-icon" id="polaroid-icon">📸</span>
+        </button>
+      </div>
+
+      <!-- Group 2: Atmosphere, Filter, Audio & Clean Immersion -->
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="time-toggle" data-tip="切换光影氛围 (画布 / 暖阳 / 晚霞 / 星夜)" data-tip-pos="bottom">
+          <span class="ctrl-icon" id="time-icon">🎨</span>
+        </button>
+        <span class="ctrl-sep"></span>
+        <button class="ctrl-btn" id="pixel-toggle" data-tip="切换 8-Bit 复古像素颗粒滤镜" data-tip-pos="bottom">
+          <span class="ctrl-icon" id="pixel-icon">👾</span>
+        </button>
+        <span class="ctrl-sep"></span>
+        <button class="ctrl-btn" id="sound-toggle" data-tip="开启 / 静音 爵士配乐与英文配音" data-tip-pos="bottom">
+          <span class="ctrl-icon" id="sound-icon">🔊</span>
+        </button>
+        <span class="ctrl-sep"></span>
+        <button class="ctrl-btn" id="clean-screen-btn" data-tip="纯净清屏沉浸模式 (H)" data-tip-pos="bottom">
+          <span class="ctrl-icon" id="clean-screen-icon">🔲</span>
+        </button>
+      </div>
+
+      <!-- Group 3: Episode Search, Vocab & Reference Model -->
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="search-btn" data-tip="搜索《老友记》经典台词" data-tip-pos="bottom-end">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </button>
+        <span class="ctrl-sep"></span>
+        <button class="ctrl-btn" id="vocab-btn" data-tip="我的老友记生词本" data-tip-pos="bottom-end">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+          <span id="vocab-badge" class="vocab-badge hidden">0</span>
+        </button>
+        <span class="ctrl-sep"></span>
+        <button class="ctrl-btn" id="ref-btn" data-tip="对比实物微缩模型实拍图" data-tip-pos="bottom-end">
+          <span class="ctrl-icon">🖼️</span>
+        </button>
+      </div>
     </div>
 
-    <!-- ==================== RIGHT SIDE ZOOM SLIDER (远观微缩岛 <-> 近看人物) ==================== -->
+    <!-- ==================== RIGHT SIDE CUSTOM ZOOM DOCK ==================== -->
     <div class="zoom-dock">
-      <button class="zoom-step-btn" id="zoom-in-btn" title="放大看人物细节">➕</button>
+      <button class="zoom-step-btn" id="zoom-in-btn" data-tip="拉近看人物细节" data-tip-pos="left" aria-label="拉近镜头">＋</button>
       <div class="zoom-slider-wrap">
-        <input id="zoom-slider" type="range" min="15" max="100" value="42" class="zoom-slider" title="拖动缩放：微缩岛全景 ↔ 人物特写">
+        <div class="zoom-track-visual" aria-hidden="true">
+          <span class="zoom-tick" style="top: 12%"></span>
+          <span class="zoom-tick" style="top: 50%"></span>
+          <span class="zoom-tick" style="top: 88%"></span>
+          <div class="zoom-track-fill" id="zoom-track-fill" style="height: 32%"></div>
+          <div class="zoom-track-thumb" id="zoom-track-thumb" style="bottom: 32%"></div>
+        </div>
+        <input id="zoom-slider" type="range" min="15" max="100" value="42" class="zoom-slider" aria-label="视角远近缩放">
       </div>
-      <button class="zoom-step-btn" id="zoom-out-btn" title="缩小看微缩模型整体">➖</button>
+      <button class="zoom-step-btn" id="zoom-out-btn" data-tip="拉远看微缩全景" data-tip-pos="left" aria-label="拉远镜头">－</button>
       <span class="zoom-label" id="zoom-label">微缩全景</span>
     </div>
 
@@ -302,7 +329,7 @@
       <div class="flex items-center justify-between w-full mb-3 pb-2 border-b border-amber-900/15">
         <div class="flex items-center gap-2">
           <span class="text-base">📸</span>
-          <span class="text-xs font-bold tracking-wider text-amber-950 uppercase" style="font-family: 'Press Start 2P', monospace; font-size: 9px;">POLAROID MEMORY</span>
+          <span class="text-xs font-extrabold tracking-widest text-amber-950 uppercase">POLAROID MEMORY</span>
         </div>
         <button id="polaroid-close" class="text-stone-500 hover:text-stone-900 font-black text-xl leading-none px-2">&times;</button>
       </div>
@@ -522,14 +549,14 @@
   <div class="flash-msg"></div>
 
   <!-- Modularized 3D Voxel Engine & Interactive Architecture -->
-  <script src="js/state-and-data.js?v=20261123_v4"></script>
-  <script src="js/textures-and-primitives.js?v=20261123_v4"></script>
-  <script src="js/scene-cafe.js?v=20261123_v4"></script>
-  <script src="js/scene-apartments.js?v=20261123_v4"></script>
-  <script src="js/characters.js?v=20261123_v4"></script>
-  <script src="js/audio.js?v=20261123_v4"></script>
-  <script src="js/scenarios-and-dialogue.js?v=20261123_v4"></script>
-  <script src="js/cinematic.js?v=20261123_v4"></script>
-  <script src="js/main.js?v=20261123_v4"></script>
+  <script src="js/state-and-data.js?v=20261214_v7"></script>
+  <script src="js/textures-and-primitives.js?v=20261214_v7"></script>
+  <script src="js/scene-cafe.js?v=20261214_v7"></script>
+  <script src="js/scene-apartments.js?v=20261214_v7"></script>
+  <script src="js/characters.js?v=20261214_v7"></script>
+  <script src="js/audio.js?v=20261214_v7"></script>
+  <script src="js/scenarios-and-dialogue.js?v=20261214_v7"></script>
+  <script src="js/cinematic.js?v=20261214_v7"></script>
+  <script src="js/main.js?v=20261214_v7"></script>
 </body>
 </html>

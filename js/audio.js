@@ -411,7 +411,9 @@ const SoundEngine = (() => {
     unlocked = true;
     isMuted = !isMuted;
     const iconEl = document.getElementById('sound-icon');
+    const btnEl = document.getElementById('sound-toggle');
     if (iconEl) iconEl.textContent = isMuted ? '🔇' : '🔊';
+    btnEl?.classList.toggle('muted-state', isMuted);
     if (isMuted) {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();

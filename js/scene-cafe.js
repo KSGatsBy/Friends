@@ -94,17 +94,43 @@ function buildCafeDiorama() {
   voxBox(9.1, 0.46, 21.1, tileMat, 0.35, 0.38, 0.1, terraceGroup);
   scene.add(terraceGroup);
 
-  // Two Iconic Tall Hunter-Green Fluted Cast-Iron Columns along the raised step edge!
+  // Rear Hunter-Green Cast-Iron Structural Column + Foreground Iconic Twin-Lantern Black Vintage Streetlamp (from IMG_2976!)
   const ironColMat = mat(0x1e4d3b, { roughness: 0.45, metalness: 0.3, variance: 10 });
-  [[5.8, 3.2], [4.1, -6.0]].forEach(([cx, cz]) => {
-    const colG = new THREE.Group();
-    colG.position.set(cx, 0.25, cz);
-    voxBox(0.95, 0.45, 0.95, ironColMat, 0, 0.22, 0, colG);
-    voxBox(0.76, 0.35, 0.76, ironColMat, 0, 0.62, 0, colG);
-    voxCyl(0.28, 0.32, 7.6, 8, ironColMat, 0, 4.5, 0, colG);
-    voxBox(0.88, 0.42, 0.88, ironColMat, 0, 8.4, 0, colG);
-    scene.add(colG);
+  const rearCol = new THREE.Group();
+  rearCol.position.set(4.1, 0.25, -6.0);
+  voxBox(0.95, 0.45, 0.95, ironColMat, 0, 0.22, 0, rearCol);
+  voxBox(0.76, 0.35, 0.76, ironColMat, 0, 0.62, 0, rearCol);
+  voxCyl(0.28, 0.32, 7.6, 8, ironColMat, 0, 4.5, 0, rearCol);
+  voxBox(0.88, 0.42, 0.88, ironColMat, 0, 8.4, 0, rearCol);
+  scene.add(rearCol);
+
+  // Iconic Twin-Headed Black Wrought-Iron Streetlamp standing behind Ross's Armchair!
+  const lampPostMat = mat(0x1b1e1d, { roughness: 0.4, metalness: 0.55 });
+  const streetLamp = new THREE.Group();
+  streetLamp.position.set(5.55, 0.25, 3.15);
+  voxCyl(0.48, 0.56, 0.24, 10, lampPostMat, 0, 0.12, 0, streetLamp);
+  voxCyl(0.32, 0.40, 0.42, 10, lampPostMat, 0, 0.42, 0, streetLamp);
+  voxCyl(0.11, 0.15, 4.55, 10, lampPostMat, 0, 2.85, 0, streetLamp);
+  voxSphere(0.18, 8, lampPostMat, 0, 5.18, 0, streetLamp);
+  // Crossbar arms & Twin Hexagonal Warm Lanterns
+  voxBox(1.55, 0.10, 0.10, lampPostMat, 0, 4.92, 0, streetLamp);
+  [-0.76, 0.76].forEach(lx => {
+    voxCyl(0.10, 0.16, 0.14, 6, lampPostMat, lx, 5.04, 0, streetLamp);
+    const lanternGlass = voxCyl(0.30, 0.20, 0.56, 6, mat(0xfff4cc, {
+      emissive: 0xffb340,
+      emissiveIntensity: 1.75,
+      grain: false
+    }), lx, 5.38, 0, streetLamp);
+    lampBulbs.push(lanternGlass.material);
+    voxCyl(0.04, 0.38, 0.26, 6, lampPostMat, lx, 5.78, 0, streetLamp); // Pyramidal lantern cap
+    voxSphere(0.06, 6, lampPostMat, lx, 5.93, 0, streetLamp);
   });
+  const streetLampLight = new THREE.PointLight(0xffab42, 0.85, 13.5);
+  streetLampLight.position.set(5.55, 5.7, 3.15);
+  scene.add(streetLampLight);
+  warmPointLights.push(streetLampLight);
+  tagInteractive(streetLamp, { type: 'lamp', message: '🏮 Central Perk 标志性双头复古铁艺街灯 · 洒下温暖琥珀光晕' });
+  scene.add(streetLamp);
 
   // 2. WALLS (Cutaway Box: Left Brick Wall at x=-17.8 + Back Wall at z=-11.9 + Angled Right Bay Window Wall)
   voxBox(0.75, 9.2, 24.2, brickMat, -17.8, 4.6, 0);
@@ -264,17 +290,28 @@ function buildCafeDiorama() {
   addWallSconce(7.0, 7.2, -10.7, 0, true);
   addWallSconce(14.7, 5.2, 8.5, -Math.PI / 2, true);
 
-  // Overhead Black Curved Track Lighting Rail
+  // Overhead Black Curved Track Lighting Rail with Angled Silver Bell Spotlights (matches IMG_2976!)
   const trackGroup = new THREE.Group();
   scene.add(trackGroup);
-  voxBox(8.5, 0.18, 0.18, 0x1a1614, -13.0, 8.6, -2.8, trackGroup);
-  voxBox(0.18, 0.18, 8.5, 0x1a1614, -8.8, 8.6, -6.8, trackGroup);
-  [[-8.8, -3.0], [-8.8, -5.8], [-8.8, -8.5]].forEach(([tx, tz]) => {
-    voxCyl(0.06, 0.06, 0.6, 6, 0x222222, tx, 8.25, tz, trackGroup);
-    voxCyl(0.15, 0.38, 0.5, 8, 0xc0c0c0, tx, 7.85, tz, trackGroup);
-    const bMat = mat(0xfffae0, { emissive: 0xffb84d, emissiveIntensity: 1.8, grain: false });
-    const bulb = voxBox(0.22, 0.22, 0.22, bMat, tx, 7.55, tz, trackGroup);
+  voxBox(5.6, 0.14, 0.14, 0x1a1614, -14.8, 8.65, 2.2, trackGroup);
+  voxBox(6.8, 0.14, 0.14, 0x1a1614, -13.6, 8.65, -2.4, trackGroup);
+  const curvedRailSeg1 = voxBox(3.8, 0.14, 0.14, 0x1a1614, -9.7, 8.65, -1.2, trackGroup);
+  curvedRailSeg1.rotation.y = 0.72;
+  voxBox(0.14, 0.14, 9.2, 0x1a1614, -8.4, 8.65, -6.6, trackGroup);
+  [[-8.5, -1.8, 0.35], [-8.4, -4.8, -0.32], [-8.4, -7.8, 0.28]].forEach(([tx, tz, tiltZ]) => {
+    const spotPivot = new THREE.Group();
+    spotPivot.position.set(tx, 8.55, tz);
+    voxCyl(0.05, 0.05, 0.42, 6, 0x1e1e1e, 0, -0.20, 0, spotPivot);
+    const bell = new THREE.Group();
+    bell.position.set(0, -0.42, 0);
+    bell.rotation.z = tiltZ;
+    voxCyl(0.13, 0.36, 0.48, 10, mat(0xd4d8dc, { metalness: 0.78, roughness: 0.22, grain: false }), 0, -0.22, 0, bell);
+    voxCyl(0.37, 0.37, 0.06, 10, 0x8e9499, 0, -0.38, 0, bell);
+    const bMat = mat(0xfffae0, { emissive: 0xffb84d, emissiveIntensity: 1.9, grain: false });
+    const bulb = voxSphere(0.14, 8, bMat, 0, -0.48, 0, bell);
     lampBulbs.push(bulb.material);
+    spotPivot.add(bell);
+    trackGroup.add(spotPivot);
   });
 
   // 4. FOREGROUND CENTER: LARGE PERSIAN RUG + TUFTED ORANGE COUCH + COFFEE TABLE + ROSS'S TAUPE ARMCHAIR + LEFT BISTRO TABLE
@@ -340,9 +377,8 @@ function buildCafeDiorama() {
       });
     }
   }
-  addCoffeeCup(coffeeTable, -0.95, 1.38, -0.52, 0xf2d272, -1.45, 5.13);
-  addCoffeeCup(coffeeTable, 0.55, 1.38, -0.48, 0x7b587d, 0.05, 5.17);
-  addCoffeeCup(coffeeTable, 1.45, 1.38, -0.35, 0x262626, 0.95, 5.30);
+  addCoffeeCup(coffeeTable, -0.85, 1.38, -0.35, 0x286b3e, -1.35, 5.30); // Iconic forest-green cup from IMG_2976!
+  addCoffeeCup(coffeeTable, 0.75, 1.38, -0.32, 0xa84a2d, 0.25, 5.33);   // Terracotta cup on right of coffee table!
   scene.add(coffeeTable);
 
   // 4C) Foreground Right: Ross's Olive-Taupe Tufted Armchair with Rolled Arms & Fringe Skirt!
@@ -467,23 +503,38 @@ function buildCafeDiorama() {
   voxBox(2.1, 2.25, 7.2, oakPanelMat, 0, 1.12, -0.6, barCounter);
   voxBox(2.35, 0.22, 7.5, marbleMat, 0, 2.34, -0.6, barCounter);
 
-  // Front Cutaway Snack, Chip & Bottled Drink Display Rack (Facing foreground!)
+  // Front Cutaway Glass Pastry & Snack Display Case (Matches IMG_2976!)
   const snackCase = new THREE.Group();
   snackCase.position.set(-0.65, 0, 3.05);
   voxBox(2.4, 2.25, 1.9, oakPanelMat, 0, 1.12, 0, snackCase);
-  voxBox(2.6, 0.22, 2.1, marbleMat, 0, 2.34, 0, snackCase);
+  voxBox(2.6, 0.16, 2.1, marbleMat, 0, 2.32, 0, snackCase);
+  // Slanted Clear Glass Pastry Showcase Top
+  const caseGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xd8eef7, transparent: true, opacity: 0.28, roughness: 0.12, metalness: 0.1, depthWrite: false
+  });
+  voxBox(2.42, 0.68, 1.85, caseGlassMat, 0, 2.74, 0, snackCase, false);
   // 3 Shelves of Red Snack Boxes, Yellow Chip Bags & Colorful Drink Bottles!
   [-0.75, -0.25, 0.25, 0.75].forEach((sx, si) => {
-    voxBox(0.42, 0.48, 0.45, 0xd92626, sx, 1.85, 0.76, snackCase); // Top row: Red snack boxes
-    voxBox(0.38, 0.42, 0.42, si % 2 === 0 ? 0xf2c12e : 0xd9822b, sx, 1.25, 0.78, snackCase); // Mid row: Yellow/orange chips
-    voxCyl(0.14, 0.14, 0.42, 6, [0x6e38a8, 0x4aa838, 0xe8c527, 0x3878c8][si], sx, 0.62, 0.80, snackCase); // Bottom row: Bottles
+    voxBox(0.42, 0.48, 0.45, 0xd92626, sx, 1.85, 0.76, snackCase);
+    voxBox(0.38, 0.42, 0.42, si % 2 === 0 ? 0xf2c12e : 0xd9822b, sx, 1.25, 0.78, snackCase);
+    voxCyl(0.14, 0.14, 0.42, 6, [0x6e38a8, 0x4aa838, 0xe8c527, 0x3878c8][si], sx, 0.62, 0.80, snackCase);
   });
   barCounter.add(snackCase);
 
-  // White Glass Pedestal Cake Stand with White Frosted Cake + Vintage Black Cash Register on Back of Counter!
-  voxCyl(0.52, 0.35, 0.35, 10, 0xfaf8f5, 0.1, 2.62, -3.3, barCounter);
-  voxCyl(0.44, 0.44, 0.42, 10, 0xfffdf7, 0.1, 2.95, -3.3, barCounter); // White frosted cake
-  voxBox(0.85, 0.75, 0.85, 0x1e2022, -0.15, 2.82, -4.15, barCounter); // Black cash register
+  // Authentic Countertop Cakes from IMG_2976:
+  // 1) Pink Strawberry Mousse Pastries on White Porcelain Stand (Front-Mid of Bar)
+  voxCyl(0.54, 0.34, 0.22, 12, 0xfaf8f5, 0.12, 2.55, 0.65, barCounter);
+  [[-0.14, 0.55], [0.22, 0.52], [0.06, 0.82]].forEach(([px, pz]) => {
+    voxCyl(0.16, 0.18, 0.24, 8, 0xff8da6, px, 2.78, pz, barCounter);
+    voxSphere(0.06, 6, 0xd91e36, px, 2.93, pz, barCounter);
+  });
+  // 2) Dark Matcha/Chocolate Layer Cake with Cream Piping & Pink Berry Topper (Mid-Back of Bar!)
+  voxCyl(0.56, 0.36, 0.24, 12, 0xfaf8f5, 0.12, 2.56, -1.15, barCounter);
+  voxCyl(0.46, 0.46, 0.42, 12, 0x2a3b26, 0.12, 2.88, -1.15, barCounter);
+  voxCyl(0.40, 0.40, 0.06, 12, 0xf5ecd8, 0.12, 3.10, -1.15, barCounter);
+  voxSphere(0.11, 8, 0xff5c8a, 0.12, 3.20, -1.15, barCounter);
+  // Vintage Black Cash Register on Back of Counter
+  voxBox(0.85, 0.75, 0.85, 0x1e2022, -0.15, 2.82, -3.55, barCounter);
   tagInteractive(barCounter, { type: 'cake', scenario: 'food' });
   scene.add(barCounter);
 
@@ -525,33 +576,39 @@ function buildCafeDiorama() {
   const rightRug = voxBox(4.8, 0.08, 10.2, persianRugMat, 10.4, 0.64, 1.55);
   rightRug.rotation.y = -0.15;
 
-  // 8B) Brick Pillar + Wooden Plant Stand with Lush Green Boston Fern & Tall Floral Vase (Top-Right by Door!)
-  const fernTable = new THREE.Group();
-  fernTable.position.set(6.4, 0.64, -8.3);
-  fernTable.rotation.y = -0.18;
-  voxBox(1.5, 1.45, 1.3, medWoodMat, 0, 0.72, 0, fernTable);
-  // Lush green Boston fern on lower shelf / floor
-  [[-0.2, 0.35, 0.4], [0.25, 0.42, 0.38], [0, 0.58, 0.52], [-0.35, 0.28, 0.25], [0.35, 0.3, 0.2]].forEach(([fx, fy, fz]) => {
-    voxBox(0.42, 0.38, 0.42, 0x2d7a3e, fx, fy, fz, fernTable);
+  // 8B) Carved Wooden Umbrella Stand with Colorful Umbrellas against Rear Brick Pillar (from IMG_2976!)
+  const umbrellaStand = new THREE.Group();
+  umbrellaStand.position.set(7.25, 0.64, -9.85);
+  const standWoodMat = mat(0x7c5a38, { variance: 12 });
+  voxBox(2.05, 1.65, 0.85, standWoodMat, 0, 0.82, 0, umbrellaStand);
+  voxBox(1.75, 1.35, 0.58, 0x2b1c12, 0, 0.88, 0.05, umbrellaStand); // Hollow dark interior
+  voxBox(2.15, 0.16, 0.92, 0x9c764c, 0, 1.66, 0, umbrellaStand);     // Carved top rail
+  [[-0.58, 0xd93829], [0.0, 0xebad28], [0.58, 0x2d6a4f]].forEach(([ux, uCol], ui) => {
+    voxCyl(0.11, 0.06, 1.75, 8, uCol, ux, 1.25, 0.05, umbrellaStand);
+    voxCyl(0.03, 0.03, 0.45, 6, 0x3b2214, ux, 2.25, 0.05, umbrellaStand);
+    voxBox(0.16, 0.06, 0.06, 0x3b2214, ux + (ui === 1 ? -0.06 : 0.06), 2.46, 0.05, umbrellaStand); // Curved J-handle
   });
-  // Tall floral vase on top of plant stand
-  voxCyl(0.24, 0.18, 0.55, 8, 0xd9bf9b, 0, 1.72, 0, fernTable);
-  voxBox(0.65, 0.65, 0.65, 0x8c2424, 0, 2.25, 0, fernTable);
-  scene.add(fernTable);
+  scene.add(umbrellaStand);
 
-  // 8C) Lime/Olive-Green Carved Wooden Pedestal Column with Big Orange Floral Bouquet!
-  const greenPedestal = new THREE.Group();
-  greenPedestal.position.set(11.4, 0.64, -3.2);
-  greenPedestal.rotation.y = -0.15;
-  const oliveColMat = mat(0x7d8c38, { variance: 14 });
-  voxBox(1.15, 2.45, 1.15, oliveColMat, 0, 1.22, 0, greenPedestal);
-  voxBox(1.32, 0.25, 1.32, oliveColMat, 0, 2.48, 0, greenPedestal);
-  [[0, 2.85, 0, 0xff6e24], [-0.28, 2.75, 0.2, 0x2d7a3e], [0.28, 2.8, -0.15, 0xffaa2b]].forEach(([fx, fy, fz, fc]) => {
-    voxBox(0.45, 0.45, 0.45, fc, fx, fy, fz, greenPedestal);
+  // 8C) Tall Dark Ceramic Vase with Pink, Coral & Yellow Tulip Bouquet next to Terrace Window (from IMG_2976!)
+  const tulipVase = new THREE.Group();
+  tulipVase.position.set(11.35, 0.64, -2.55);
+  tulipVase.rotation.y = -0.15;
+  voxCyl(0.55, 0.38, 1.35, 10, mat(0x2a2420, { roughness: 0.4 }), 0, 0.68, 0, tulipVase);
+  [
+    [-0.22, 1.85, 0.15, 0xff6b8b, 0.18],
+    [0.24, 1.95, -0.12, 0xffca3a, -0.16],
+    [0.0, 2.08, 0.05, 0xff4d6d, 0.05],
+    [-0.18, 1.78, -0.20, 0xff924c, -0.12],
+    [0.20, 1.82, 0.22, 0xff758f, 0.15]
+  ].forEach(([fx, fy, fz, fCol, tilt]) => {
+    const stem = voxCyl(0.035, 0.035, 0.85, 6, 0x2d7a3e, fx * 0.6, fy - 0.42, fz * 0.6, tulipVase);
+    stem.rotation.z = -tilt;
+    voxCyl(0.14, 0.09, 0.26, 8, fCol, fx, fy, fz, tulipVase);
   });
-  scene.add(greenPedestal);
+  scene.add(tulipVase);
 
-  // 8D) Ornate Red-and-Gold Brocade Sofa against Right Bay Window Wall + Phoebe's Guitar!
+  // 8D) Ornate Red-and-Gold Brocade Sofa against Right Bay Window Wall + Sculpted Figure-8 Acoustic Guitar!
   const redSofa = new THREE.Group();
   redSofa.position.set(12.5, 0.64, 1.55);
   redSofa.rotation.y = -Math.PI / 2 - 0.15;
@@ -560,46 +617,80 @@ function buildCafeDiorama() {
   voxBox(4.8, 1.85, 0.46, redFloralMat, 0, 1.52, -0.68, redSofa);
   voxBox(0.44, 1.25, 1.85, 0x6e3b1e, -2.3, 0.98, 0, redSofa);
   voxBox(0.44, 1.25, 1.85, 0x6e3b1e, 2.3, 0.98, 0, redSofa);
-  // Leopard-print throw pillows on the brocade sofa (just like the photo!)
   voxBox(0.75, 0.72, 0.35, leopardMat, -1.4, 1.22, -0.32, redSofa);
   voxBox(0.75, 0.72, 0.35, leopardMat, 1.4, 1.22, -0.32, redSofa);
 
+  // Sculpted Rounded Figure-8 Dreadnought Acoustic Guitar with Soundhole Rosette, Bridge & Strings!
   const guitar = new THREE.Group();
-  guitar.position.set(1.05, 1.45, 0.12);
-  guitar.rotation.set(-0.35, 0.2, -0.28);
-  voxBox(0.85, 1.05, 0.28, 0xc87d3b, 0, 0, 0, guitar);
-  voxBox(0.68, 0.75, 0.28, 0xc87d3b, 0, 0.65, 0, guitar);
-  voxCyl(0.2, 0.2, 0.3, 8, 0x1e120a, 0, 0.3, 0, guitar);
-  voxBox(0.22, 1.5, 0.16, 0x4a2c16, 0, 1.6, 0, guitar);
-  voxBox(0.3, 0.42, 0.18, 0x3b2010, 0, 2.4, 0, guitar);
+  guitar.position.set(1.15, 1.38, 0.08);
+  guitar.rotation.set(-0.32, 0.18, -0.24);
+  const spruceTopMat = mat(0xd4883e, { roughness: 0.45 });
+  const mahoganySideMat = mat(0x7a3e18, { roughness: 0.55 });
+  // Lower bout & Upper bout (true rounded figure-8 cylinder silhouette!)
+  const lowerBout = voxCyl(0.56, 0.56, 0.24, 14, spruceTopMat, 0, 0.0, 0, guitar);
+  lowerBout.rotation.x = Math.PI / 2;
+  const upperBout = voxCyl(0.43, 0.43, 0.24, 14, spruceTopMat, 0, 0.68, 0, guitar);
+  upperBout.rotation.x = Math.PI / 2;
+  voxBox(0.62, 0.46, 0.23, spruceTopMat, 0, 0.36, 0, guitar); // Smooth waist bridge
+  // Soundhole & rosette ring
+  const rosette = voxCyl(0.20, 0.20, 0.25, 12, 0x3b1f0e, 0, 0.46, 0.01, guitar);
+  rosette.rotation.x = Math.PI / 2;
+  const soundHole = voxCyl(0.16, 0.16, 0.26, 12, 0x140b06, 0, 0.46, 0.015, guitar);
+  soundHole.rotation.x = Math.PI / 2;
+  // Rosewood bridge & white bone saddle
+  voxBox(0.42, 0.10, 0.06, 0x2b160c, 0, -0.14, 0.13, guitar);
+  voxBox(0.30, 0.03, 0.08, 0xfaf6ee, 0, -0.14, 0.14, guitar);
+  // Rosewood neck, fretboard & headstock with silver tuning pegs
+  voxBox(0.18, 1.48, 0.13, mahoganySideMat, 0, 1.56, -0.01, guitar);
+  voxBox(0.19, 1.44, 0.04, 0x24140c, 0, 1.56, 0.07, guitar);
+  voxBox(0.26, 0.40, 0.12, mahoganySideMat, 0, 2.42, -0.02, guitar);
+  [-0.05, 0.0, 0.05].forEach(sx => {
+    voxBox(0.015, 2.25, 0.015, 0xe2e6ea, sx, 1.02, 0.14, guitar); // Silver strings!
+  });
   redSofa.add(guitar);
   tagInteractive(guitar, { type: 'guitar', char: 'phoebe' });
   scene.add(redSofa);
 
-  // 8E) Two Small Round Café Tables + 3 Leopard-Print Wooden Chairs on the Right Terrace Rug!
-  [[8.5, -1.35], [9.25, 3.35]].forEach(([tx, tz]) => {
-    const rt = new THREE.Group();
-    rt.position.set(tx, 0.64, tz);
-    voxCyl(1.18, 1.18, 0.16, 12, medWoodMat, 0, 1.52, 0, rt);
-    voxCyl(0.18, 0.48, 1.48, 8, blackIron, 0, 0.75, 0, rt);
-    voxBox(0.28, 0.26, 0.28, 0xff7b24, 0, 1.72, 0, rt);
-    voxCyl(0.16, 0.14, 0.24, 8, 0xf29bbb, -0.38, 1.68, 0.25, rt);
-    scene.add(rt);
-  });
-  addLeopardWoodChair(9.7, 0.64, -3.6, -0.15);
-  addLeopardWoodChair(10.45, 0.64, 0.85, -1.65);
-  addLeopardWoodChair(10.05, 0.64, 5.35, -2.85);
+  // 8E) Terrace Round Café Table (with Open Glowing Laptop & Yellow Mug from IMG_2976!) + Leopard Chairs!
+  const laptopTable = new THREE.Group();
+  laptopTable.position.set(9.15, 0.64, -1.25);
+  voxCyl(1.22, 1.22, 0.16, 14, medWoodMat, 0, 1.52, 0, laptopTable);
+  voxCyl(0.18, 0.48, 1.48, 8, blackIron, 0, 0.75, 0, laptopTable);
+  // Open Vintage Silver/Black Laptop (facing into cafe!)
+  const laptopGroup = new THREE.Group();
+  laptopGroup.position.set(-0.08, 1.62, -0.08);
+  laptopGroup.rotation.y = -0.65;
+  voxBox(0.92, 0.06, 0.68, mat(0xb8bec4, { metalness: 0.6, roughness: 0.3 }), 0, 0.03, 0, laptopGroup); // Base
+  voxBox(0.76, 0.02, 0.36, 0x1e2024, 0, 0.07, 0.04, laptopGroup); // Keyboard
+  const lidGroup = new THREE.Group();
+  lidGroup.position.set(0, 0.06, -0.32);
+  lidGroup.rotation.x = -0.32;
+  voxBox(0.92, 0.64, 0.05, 0x26282c, 0, 0.32, 0, lidGroup);
+  voxBox(0.82, 0.54, 0.04, mat(0xd96b52, { emissive: 0x8c2f24, emissiveIntensity: 0.55 }), 0, 0.32, 0.02, lidGroup); // Lit wallpaper screen!
+  laptopGroup.add(lidGroup);
+  laptopTable.add(laptopGroup);
+  // Yellow Ceramic Coffee Cup & Saucer next to Laptop (exact IMG_2976 detail!)
+  voxCyl(0.24, 0.20, 0.04, 10, 0xf2b92e, 0.55, 1.62, 0.38, laptopTable);
+  voxCyl(0.15, 0.13, 0.22, 10, 0xf5c838, 0.55, 1.74, 0.38, laptopTable);
+  scene.add(laptopTable);
 
-  // Phoebe's Mic Stand next to the Right Terrace
-  const mic = new THREE.Group();
-  mic.position.set(7.7, 0.64, 1.05);
-  voxCyl(0.42, 0.45, 0.14, 10, blackIron, 0, 0.07, 0, mic);
-  voxCyl(0.06, 0.06, 2.8, 6, blackIron, 0, 1.45, 0, mic);
-  const boom = voxBox(0.12, 0.12, 0.85, blackIron, 0.15, 2.85, 0, mic);
-  boom.rotation.z = 0.45;
-  boom.rotation.y = 0.5;
-  scene.add(mic);
-  tagInteractive(mic, { type: 'guitar', char: 'phoebe' });
+  addLeopardWoodChair(9.65, 0.64, -3.35, -0.15);
+  addLeopardWoodChair(10.55, 0.64, 0.15, -1.85);
+  addLeopardWoodChair(10.15, 0.64, 4.95, -2.85);
+
+  // Dual Angled Black Boom Microphone Stands on the Terrace Rug (exact IMG_2976 detail!)
+  [[7.65, 0.85, 2.85], [8.05, 2.35, 2.55]].forEach(([mx, mz, mh]) => {
+    const mic = new THREE.Group();
+    mic.position.set(mx, 0.64, mz);
+    voxCyl(0.42, 0.45, 0.12, 12, blackIron, 0, 0.06, 0, mic);
+    voxCyl(0.05, 0.05, mh, 8, blackIron, 0, mh * 0.5, 0, mic);
+    const boom = voxCyl(0.035, 0.035, 1.05, 6, blackIron, 0.22, mh + 0.05, 0, mic);
+    boom.rotation.z = -1.15;
+    boom.rotation.y = 0.25;
+    voxSphere(0.11, 8, mat(0xcfd5db, { metalness: 0.8, roughness: 0.25 }), 0.66, mh + 0.26, -0.12, mic); // Silver mesh mic head
+    scene.add(mic);
+    tagInteractive(mic, { type: 'guitar', char: 'phoebe' });
+  });
   scene = _prevScene;
   optimizeStaticDioramaMeshes(cafeDioramaGroup, 'CentralPerk');
 }

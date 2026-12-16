@@ -68,9 +68,9 @@
 - `vendor/`：本地化 Three.js r128 与 OrbitControls（零外部 CDN 阻塞）
 - `css/utilities.css` & `styles.css`：预编译工具类与复古体素视觉样式
 - `js/state-and-data.js`：全局状态、镜头预设与双语词典
-- `js/textures-and-primitives.js`：程序化像素贴图、几何材质缓存与静态体素网格自动合并器（Draw Calls 降低 75%+）
-- `js/scene-cafe.js` & `js/scene-apartments.js`：Central Perk 与 4 楼双公寓独立构建与空闲帧懒加载
-- `js/characters.js`：7 位角色骨骼建模、行走寻路与场景切换控制
+- `js/textures-and-primitives.js`：程序化微体素颗粒贴图、微倒角（Micro-Bevel）体素几何体缓存与静态网格自动合并器（Draw Calls 降低 75%+）
+- `js/scene-cafe.js` & `js/scene-apartments.js`：严格对照实物 DIY 模型还原的 Central Perk 与 4 楼双公寓（含双头复古铁艺街灯、木制雨伞架、巴洛克金猫眼相框、灵缇犬雕像等细节）与空闲帧懒加载
+- `js/characters.js`：7 位角色自然鹅蛋脸骨相、立体鼻耳、256px 高精表情贴图、90s 经典叠穿穿搭与行走寻路控制
 - `js/audio.js`：Lo-Fi 爵士和弦、道具微音效、90s 情景喜剧观众笑声合成器与英文配音
 - `js/scenarios-and-dialogue.js`：17 个名场面剧本导演、多轮对话引擎、检索与生词本
 - `js/cinematic.js` & `js/main.js`：多画幅构图、样条曲线运镜、60FPS 离屏字幕合成录屏与零 GC 渲染主循环
